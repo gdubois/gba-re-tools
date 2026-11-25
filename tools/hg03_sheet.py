@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Contact sheet of every HG container in a ROM whose payload decodes as 4bpp art.
+
+HG header: "HG", u8 type, 0, u16 w, u16 h, 8 zero bytes; payload follows.
+Type 3 = palette ramps (skipped). Other types are label/graphics bitmaps; the rank-up
+banner (pass 11) was type 07: 4bpp rows, stride = ceil(w/2) + 1, top row last (bottom-up).
+This tool renders each candidate both ways (top-down / bottom-up) so the sheet shows
+which reading matches the screen.
+
+    python3 tools/shared/tools/hg03_sheet.py ROM OUT.png [TYPE] [OFF0 OFF1]
+"""
+import math
+import re
+import struct
+import sys
+from PIL import Image
+
+
+def render(rom, off, w, h, bottom_up, stride):
+    im = Image.new("L", (w, h))
+    px = im.load()
+    base = off + 16
+    for r in range(h):
+        s = h - 1 - r if bottom_up else r
+        row = base + s * stride
+        for c in range(w):
+            b = rom[row + c // 2]
+            px[c, r] = 17 * ((b >> (4 * (c & 1))) & 15)
+    return im
+
+
+def main():
+    rom = open(sys.argv[1], "rb").read()
+    typ = int(sys.argv[3], 0) if len(sys.argv) > 3 else None
+    lo, hi = (int(sys.argv[4], 0), int(sys.argv[5], 0)) if len(sys.argv) > 5 else (0, len(rom))
+    cells = []
+    for m in re.finditer(b"HG[\x00-\x0f]\x00", rom):
+        o = m.start()
+        if not lo <= o < hi:
+            continue
+        t = rom[o + 2]
+        if typ is not None and t != typ:
+            continue
+        w, h = struct.unpack_from("<HH", rom, o + 4)
+        if not (2 <= w <= 240 and 2 <= h <= 80) or rom[o + 8:o + 16] != b"\0" * 8:
+            continue
+        stride = (w + 1) // 2 + 1
+        if o + 16 + stride * h > len(rom):
+            continue
+        cells.append((o, t, w, h, render(rom, o, w, h, True, stride),
+                      render(rom, o, w, h, False, stride)))
+    cells.sort(key=lambda c: c[2] * c[3])
+    cols = 8
+    cw = max([max(c[2] * 2 + 4, 40) for c in cells] or [40])
+    ch = max(max(c[4].height, c[5].height) for c in cells) + 16 if cells else 16
+    sheet = Image.new("L", (cols * cw, ((len(cells) + cols - 1) // cols) * ch), 40)
+    for k, (o, t, w, h, up, down) in enumerate(cells):
+        x, y = (k % cols) * cw, (k // cols) * ch
+        sheet.paste(up, (x, y))
+        sheet.paste(down, (x + w + 4, y))
+        d = None
+    sheet.save(sys.argv[2])
+    for k, (o, t, w, h, _, _) in enumerate(cells):
+        print("%3d 0x%06X type %02X %dx%d" % (k, o, t, w, h))
+    print("%d containers -> %s (each shown bottom-up then top-down)" % (len(cells), sys.argv[2]))
+
+
+if __name__ == "__main__":
+    main()
