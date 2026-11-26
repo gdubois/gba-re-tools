@@ -14,16 +14,18 @@ container families, uncompressed Shift_JIS pools, 4-byte pointer tables, LZ77). 
 knowledge, not by file sympathy: **every address, atlas record, route and screen table belongs to a game
 repo; every way of finding one belongs here.**
 
-## Current state (2026-11-25)
+## Current state (2026-11-26)
 
-**Extracted (2026-11-25).** `tools/` here is 25 game-agnostic tools plus their logic tests in
-`tools/tests/` - `atlas_codec atlasgrid band blobs blockcopy boardcells box bps clean dotfind gfx_font
-gfx_inklines gfxpatch glyphhunt grid hg03 hg03_sheet mgba_env ramdiff romdiff routetl ss_png2raw sweep2tsv
-tilefind vramsum` (`vramsum.py` came from game 2 only, so both games now have it). Game repos call them as
-`tools/shared/tools/<name>.py ROM …`, importing helpers with
-`sys.path.insert(0, os.path.join(TOOLS, "shared", "tools"))`. Entries:
-`hikaru2/docs/passes/pass-03-shared-tool-extraction-landed-2026-11-25.md` and
-`hikaru/docs/passes/shared-tool-extraction-landed-2026-11-25.md`.
+**Extracted (2026-11-25; `plate_core.py` joined 2026-11-26, pass 42).** `tools/` here is 26 game-agnostic tools plus
+their logic tests in `tools/tests/` - `atlas_codec atlasgrid band blobs blockcopy boardcells box bps clean dotfind
+gfx_font gfx_inklines gfxpatch glyphhunt grid hg03 hg03_sheet mgba_env plate_core ramdiff romdiff routetl ss_png2raw
+sweep2tsv tilefind vramsum`. `plate_core.py` is game 2's plate-repaint core (pass 37): typeset/ink/validation/
+stage-writing with the carrier tables and fonts passed in and only the shared `atlas_codec` imported; the test that
+asserts its shipped addresses (`hikaru2/tests/test_plate_core.py`) stays with the game. Game repos call them as
+`tools/shared/tools/<name>.py ROM …`, importing helpers with `sys.path.insert(0, os.path.join(TOOLS, "shared", "tools"))`.
+Entries: `hikaru2/docs/passes/pass-03-shared-tool-extraction-landed-2026-11-25.md`,
+`hikaru/docs/passes/shared-tool-extraction-landed-2026-11-25.md`,
+`hikaru2/docs/passes/pass-42-the-live-generic-tool-layer-moves-into-the-shared-package-2026-11-26.md`.
 
 ## The seam, measured
 
@@ -40,22 +42,28 @@ After the extraction (2026-11-25; the pre-cut seam was 129 tools / 41 generic in
 | repo | tools | generic (no baked address, no ROM name) | game-bound | tests | tests asserting shipped addresses | files juggling `sys.path` |
 |---|---|---|---|---|---|---|
 | `hikaru` | 104 | 17 | 87 | 32 | 13 | 86 of 136 |
-| `hikaru2` | 109 | 17 | 92 | 19 | 10 | 74 of 128 |
+| `hikaru2` | 119 | 19 | 100 | 30 | 18 | 75 of 149 |
 
-The two generic sets are the same 41 files plus `vramsum.py` (game 2 only): `seam-hikaru.tsv` and
-`seam-hikaru2.tsv` are the `--tsv` rows for each repo, so a moved tool is checked against the row, not
-against memory. The rows shipped here are the post-cut ones, re-measured after every pass.
+The `hikaru2` rows were re-measured after pass 41 (dead game-1 machinery quarantined to that repo's
+`tools/worked_examples/`, ruling 10) and pass 42 (the move below); the `hikaru` rows stand at that repo's
+last re-measure. `seam-hikaru.tsv` and `seam-hikaru2.tsv` are the `--tsv` rows for each repo, so a moved
+tool is checked against the row, not against memory (`git log` has the pre-cut 41-file generic sets).
 
-**`generic` is a filter, not a verdict - here is the verdict.** Moved: the 25 above (`hg03.py` and
-`hg03_sheet.py` included: container-format parsers, ROM already an argument, nothing baked). The 17
-generic-classed rows that stayed in *both* game repos, each saying so in its own docstring: the gate tools
-`check.py check_rom.py textindex.py splitstatus.py skill.py` (one pinned `rom.sha1`, one `text-index.tsv`,
-one pass log, one vendored skill folder) and `rankprobe.py` (game 1's rank-banner tables are its worked
-example - a method for game 2, not shared tooling, ruling 10); plus the tools whose helper is repo-bound,
-the binding visible in the line that imports it - `atlasmap.py` drives `mesen_qa.py`, `gfx_labelbands.py`
-imports `gbagfx.py`/`gfx_labels.py`, and `layers mgba_shots patchdiff poke ppu_regs ramgrab regscan ss_disp`
-import this repo's `mgba_run.Session`. `gfx_labelpaint.py` stayed too: it bakes that repo's button FACES
-table, and a screen table is game knowledge - boring choice over half-parameterizing.
+**`generic` is a filter, not a verdict - here is the verdict (hikaru2, pass 42).** Moved: the 25 above
+(`hg03.py` and `hg03_sheet.py` included: container-format parsers, ROM already an argument, nothing baked)
+plus `plate_core.py`. The 19 generic-classed rows that stay in game 2, each saying so in its own docstring
+or here: the gate tools `check.py check_rom.py textindex.py splitstatus.py skill.py` (one pinned `rom.sha1`,
+one `text-index.tsv`, one pass log, one vendored skill folder); `rankprobe.py` (game 1's rank-banner tables
+are its worked example - a method for game 2, not shared tooling, ruling 10); the tools whose helper is
+repo-bound, the binding visible in the line that imports it - `atlasmap.py` drives `mesen_qa.py`,
+`gfx_labelbands.py` imports `gbagfx.py`/`gfx_labels.py`, `gfx_pairrender.py` imports game 2's `hg05.py`, and
+`layers mgba_shots patchdiff poke ppu_regs ramgrab regscan ss_disp` import this repo's `mgba_run.Session`;
+plus two that pass the filter only because their baked knowledge is a route and a grammar, not an address -
+`gfx_blobpaint.py` bakes game 2's `name_entry` route, shot frames and pixel threshold, and `g1align.py`
+cross-checks this repo's EN overlay against game 1's script through `slots.read_slots`. Nothing was
+parameterized to move any of them: a tool that needs a repo helper stays with the helper.
+`gfx_labelpaint.py` is no longer a stay row - pass 41 quarantined game 2's copy to `tools/worked_examples/`
+as dead machinery; game 1's copy still keeps its button FACES table there.
 
 ## Contract for a tool that lives here
 
