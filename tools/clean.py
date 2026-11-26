@@ -7,7 +7,11 @@ holding a BIOS or Firmware folder is kept. rom/, release/, saves and savestates 
 Skips a project with no git tag, local or on origin (not published), unless --force. Dry run unless --yes.
 
     python -X utf8 tools/shared/tools/clean.py            # this project, dry run
-    python -X utf8 tools/shared/tools/clean.py H:/translation/* --yes"""
+    python -X utf8 tools/shared/tools/clean.py H:/translation/* --yes
+
+The project is the cwd (each repo's harness runs from its root); pass explicit dirs to
+clean others. untested; neither Hikaru harness calls it - it is the release-day disk
+tool from the skill."""
 import argparse
 import os
 import shutil

@@ -5,9 +5,11 @@
     python3 tools/shared/tools/box.py A.png B.png --box 196,50,44,24
     python3 tools/shared/tools/box.py A.png                       # ASCII map of --box in A
 
-Prints the bounding box of differing pixels plus the number of changed pixels, then an
-ASCII map of each box (one char per pixel, '#' where the two frames differ). Pixels are
-bucketed by palette-free luminance so a glyph's ink reads as blocks in the map.
+--box is x,y,w,h in screen pixels (0x allowed); without it the whole frame. With two
+images it first prints `DIFF <n> px bbox (x,y)-(x,y)` (0 px if identical), then an ASCII
+map of the box for each image: one char per pixel, `X` where the other image differs,
+otherwise a luminance shade from ` .:-=+*#%@` - palette-free, so a glyph's ink reads as
+blocks. A 2-image size mismatch asserts. Needs PIL. untested.
 """
 import argparse
 import sys

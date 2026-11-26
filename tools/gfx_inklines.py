@@ -3,11 +3,15 @@
 
     python tools/shared/tools/gfx_inklines.py SHOT [--box x0,y0,x1,y1] [--en]
 
-The mask matters: the link dialog plate has a white sheen band, so a luminance test counts gloss as
-kana (docs/skill-gotchas.md). JP kana need the blue mask (B-R > 40); English ink (core [222,239,247])
-needs B > 200 AND B-R > 15, hence --en. Passes 61/63 used this to centre lines inside the measured
-cell bands. Japanese kana lines often touch vertically and merge into one block - that block is what
-you want for the kana; painted English lines come out one per line.
+One line per ink line inside the box (default 24,44,216,104 - game 2's link dialog
+plate): `ink rows a-b  x c-d  (h= h w= w centre=..)`, sorted top to bottom; exit 1
+prints "no ink in the box". The mask matters: the link dialog plate has a white sheen
+band, so a luminance test counts gloss as kana (docs/skill-gotchas.md). JP kana need
+the blue mask (B-R > 40); English ink (core [222,239,247]) needs B > 200 AND B-R > 15,
+hence --en. Passes 61/63 used this to centre lines inside the measured cell bands.
+Japanese kana lines often touch vertically and merge into one block - that block is what
+you want for the kana; painted English lines come out one per line. Needs numpy+PIL.
+untested.
 """
 import argparse
 

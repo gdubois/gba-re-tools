@@ -2,6 +2,10 @@
 """grid.py - overlay a coordinate grid on a shot so label boxes can be read off.
 
     python3 tools/shared/tools/grid.py SHOT.png OUT.png [--crop x,y,w,h] [--step 16] [--zoom 4]
+
+--crop happens first (source px) but grid labels print ORIGINAL coordinates; every
+4th line is major (red, yellow coordinate label), the rest green, then the result is
+NEAREST-zoomed and saved to OUT (path printed). Needs PIL. untested.
 """
 import argparse
 from PIL import Image, ImageDraw

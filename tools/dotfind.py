@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Locate the yellow ring cursor in setup-screen shots: SHOT.png.. -> ball centres.
+"""dotfind.py - locate the yellow ring cursor in setup-screen shots: SHOT.png.. -> ball centres.
 
-Used to map d-pad taps to the setting the ring cursor stands on (match-setup
-screen). The ball cursor is the only small yellow thing there - the orange GAME
-START text is yellow-family too but ~54x66, so only 6-16 px blobs count.
+    python3 tools/shared/tools/dotfind.py work/gfx/setup/f0400.png ...
+
+One line per shot: filename + ball centres sorted by y, or "no ball" when none. Used to
+map d-pad taps to the setting the ring cursor stands on (match-setup screen). The ball
+cursor is the only small yellow thing there - the orange GAME START text is
+yellow-family too but ~54x66, so only 6-16 px blobs count (bright yellow hit test:
+r>200 g>170 b<120). Needs PIL. untested.
 """
 from __future__ import annotations
 import sys

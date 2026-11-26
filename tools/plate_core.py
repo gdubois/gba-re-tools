@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """plate_core.py - the shared core every live plate repainter runs through.
 
+Import only, no CLI: `import plate_core` (needs `atlas_codec` importable alongside -
+this package dir satisfies it). It never opens a ROM: callers pass rom bytes, their
+carrier cells/tables, and write the stage via write_stage.
+
 `gfx_hg04plate` (HG01+HG04 BG plates), `gfx_hg05plate` (HG02+HG05 OBJ label pairs, their
 TOGGLES pills and BANDS chrome strips) and `gfx_nameblob` (the name-entry mode-2 bitmap
 blob) all repaint baked-in Japanese words with the same contract: inside each declared
@@ -12,20 +16,27 @@ carrier-specific stays in the tools: each keeps its CLI and its word tables
 
   - typeset: `grid`/`fit`/`grid_fit` are the plate rule (scale 2 then 1, widest font
     first - the `STYLES` order); `typeset_w` is the bar rule (first font whose 1x caps
-    fit the canvas); `typeset_adv` + `centre` are the declared-per-letter advance rule
-    of the pass-31 pills - `advs` includes the last letter's trailing advance (the
-    pass-31 centring fix).
-  - ink: `modal_ink` picks a JP run's most-used non-transparent index (the semantics
-    gfx_hg05plate measured; `gfx_labelpaint`'s variant is dead and was not merged).
-  - validation, before the ROM is written: `check_tables` (unknown word / word declared
-    in more than one table) and `check_slack` (carrier slack: a word box must sit on
-    pixels the carrier map attributes to exactly one paintable cell) run before any
-    pixel work; `check_shared_blocks` is the pass-33 atlas rule - a block referenced
-    by several map cells must encode identically from all of them - enforced before
-    any byte lands in the ROM.
+    fit the canvas, None when nothing fits); `typeset_adv` + `centre` are the
+    declared-per-letter advance rule of the pass-31 pills - `advs` includes the last
+    letter's trailing advance (the pass-31 centring fix).
+  - ink: `modal_ink(rom, [(off, len), ...])` picks a JP run's most-used
+    non-transparent palette index (the semantics gfx_hg05plate measured;
+    `gfx_labelpaint`'s variant is dead and was not merged).
+  - validation, all before the ROM is written, all raise SystemExit with the reason:
+    `check_tables(pair, tables)` - the word table `pair` is declared in; fails if it is
+    declared in several tables at once or in none (`tables` = ordered (name, dict)
+    pairs); `check_slack(boxes, owner)` - carrier slack: every pixel of every declared
+    word box must be owned by exactly one paintable carrier cell, `owner(x, y)` -> cell
+    or None for unattributed / drawn-twice art; `check_shared_blocks(changed, cells,
+    encode, block_at)` - the pass-33 atlas rule: cells with equal block offset ride one
+    block, so two encoding differently fail; agreed bytes land in `changed`
+    ({rom offset: new byte}).
   - output: `runs_from` merges a {offset: new byte} map into contiguous runs and
     `write_stage` emits the gfxpatch stage grammar
     (`offset<TAB>old_hex<TAB>new_hex`, after the tool's provenance header lines).
+Pinned: game 2's tests/test_plate_core.py (typeset/pill/stage maths; its shipped-address
+asserts stay with the game by the split rule) plus test_gfx_nameblob.py /
+test_gfx_hg05plate.py driving this core end to end.
 """
 from __future__ import annotations
 

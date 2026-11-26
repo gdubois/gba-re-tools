@@ -8,7 +8,12 @@ mGBA 0.11 quick saves (`.ss0`) are screenshots with the state glued on, so
 out verbatim (397312 for this game), so a user's GUI state becomes a warp input.
 
     python3 tools/shared/tools/ss_png2raw.py save_states/freeplay_setup.ss0
-    -> save_states/freeplay_setup.raw.ss0   (raw, loadable)
+    -> save_states/freeplay_setup.raw.ss0   (raw, loadable; -o overrides)
+
+Library form: state_of(png_bytes) -> raw bytes; raises ValueError("not a PNG ...")
+for mGBA < 0.11 raw states and ValueError("no gbAs ...") for a PNG without a state
+chunk. Prints `<in> -> <out> <n> bytes sha1 ...`. Pinned: tools/tests/test_ss_png2raw.py
+(synthetic PNG - the real GUI states are gitignored).
 """
 from __future__ import annotations
 

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Convert mgba_sweep log lines to the atlasmap TSV that gfx_labelbands reads.
+"""Convert mgba_sweep / sentinel log lines to the atlasmap TSV that gfx_labelbands reads.
 
     mgba_sweep ... | python3 tools/shared/tools/sweep2tsv.py > map.tsv
 
-Rows become `idx rom x0 y0 x1 y1` with inclusive corners (atlasmap convention:
-a full 8x8 tile has x1-x0 == 7). Only --step 0x20 runs give one tile per row;
-wider windows describe the union of several tiles and are skipped.
+stdin contract: lines of the exact shape the repos' mgba_sweep.py / sentinel.py print -
+`0xOFF +0x  20   NN px  bbox (x0, y0, x1, y1)` - any other line is silently ignored.
+Only 0x20-wide windows convert: wider windows describe the union of several tiles and
+are skipped. Rows become `idx rom x0 y0 x1 y1`: idx = rom offset // 32 (tile index),
+rom = hex without 0x, bbox corners made inclusive (atlasmap convention: a full 8x8 tile
+has x1-x0 == 7). Pinned: both game repos' tests/test_sweep2tsv.py.
 """
 import re
 import sys

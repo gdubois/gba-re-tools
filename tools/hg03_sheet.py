@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Contact sheet of every HG container in a ROM whose payload decodes as 4bpp art.
 
-HG header: "HG", u8 type, 0, u16 w, u16 h, 8 zero bytes; payload follows.
-Type 3 = palette ramps (skipped). Other types are label/graphics bitmaps; the rank-up
-banner (pass 11) was type 07: 4bpp rows, stride = ceil(w/2) + 1, top row last (bottom-up).
-This tool renders each candidate both ways (top-down / bottom-up) so the sheet shows
-which reading matches the screen.
-
     python3 tools/shared/tools/hg03_sheet.py ROM OUT.png [TYPE] [OFF0 OFF1]
+
+HG header: "HG", u8 type, 0, u16 w, u16 h, 8 zero bytes; payload follows (grammar is
+hg03.py's). Candidates need 2<=w<=240, 2<=h<=80, zero tail and payload inside the ROM;
+pass TYPE to keep one type - without it type 3 palette ramps render as noise, judge by
+eye. Other types are label/graphics bitmaps; the rank-up banner (pass 11) was type 07:
+4bpp rows, stride = ceil(w/2) + 1, top row last (bottom-up). Each cell is rendered both
+ways (bottom-up then top-down) so the sheet shows which reading matches the screen.
+stdout lists the cells in sheet order; cells sort by payload area. Needs PIL. untested.
 """
 import math
 import re

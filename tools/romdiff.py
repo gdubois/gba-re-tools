@@ -1,6 +1,7 @@
-"""romdiff.py ORIG NEW [HEX | HEX-HEX ...] [--writes FILE]   (allowed offsets / inclusive ranges)
+"""romdiff.py ORIG NEW [HEX | HEX-HEX ...] [--writes FILE]   (allowed offsets / inclusive ranges, all hex)
 Exit 0 if NEW == ORIG except at allowed offsets; extra bytes in NEW must be 0xFF unless allowed.
-Exit 1 on unexpected differences, 2 on bad input.
+Exit 1 on unexpected differences (usage errors print this docstring and also exit 1).
+At most 50 bad bytes are printed, then the count.
 
 Catches edits that land outside the regions you meant to touch (pointer tables, text banks, free space): the bug
 class where a patch overwrites flag bytes or graphics and every unit test still passes. Keep the allowed ranges in
@@ -14,7 +15,8 @@ a file (one range + comment per line), not a single long Makefile line.
   - a changed byte is covered by neither a write nor an allowed range.
 Bytes past the end of ORIG count as 0xFF.
 
-python -X utf8 romdiff.py --selftest"""
+No pytest file: python -X utf8 tools/shared/tools/romdiff.py --selftest pins the range +
+write-log rules (self-contained synthetic ROMs)."""
 import bisect, mmap, sys
 
 def load_writes(path):

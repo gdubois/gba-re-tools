@@ -3,7 +3,9 @@
 
     python3 tools/shared/tools/blockcopy.py SRC_ROM SCRATCH_ROM SRC_OFF:DST_OFF[:LEN] [...]
 
-Offsets are ROM file offsets, hex or decimal. No other bytes are touched.
+Offsets are raw ROM file offsets, hex (0x..) or decimal; SRC is read, SCRATCH written.
+No range sanity checks - you chose the offsets, no other bytes are touched. Whole-file
+read, so not for disc images. untested.
 """
 import sys
 

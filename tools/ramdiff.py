@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Locate composed-string buffers: diff two RAM snapshots frame-to-frame.
 
-    python3 tools/shared/tools/ramdiff.py DIR/F1_wram.bin DIR/F2_wram.bin [--max 60] [--gran 4]
+    python3 tools/shared/tools/ramdiff.py DIR/F1_wram.bin DIR/F2_wram.bin [--max 80] [--gran 1] [--min-bytes 1]
 
-Prints each differing run: address, the before/after bytes (hex), and the same
-run in the two other regions if you pass their dumps as extra pairs.  A string
-buffer shows up as a short run of small values (glyph codes) that changes exactly
-when the on-screen word changes.
+Pairs of raw region dumps (mgba_run.py --dump wram:0:...=f<N>_wram.bin), as many pairs as
+you pass. Prints each differing run: address, before/after bytes (hex), per pair - pass
+more region pairs to see the same run in other regions. A string buffer shows up as a
+short run of small values (glyph codes) that changes exactly when the on-screen word
+changes. --gran scans equal blocks in gran steps; --min-bytes drops shorter runs; --max
+caps printed rows (the total count is still reported). Used after ramgrab.py to find the
+cell behind a value that changed on screen. untested.
 """
 import argparse
 

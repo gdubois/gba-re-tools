@@ -13,6 +13,12 @@ stops early only because ramps usually end at white 0x7FFF).
 The game copies the payload verbatim into palette RAM at a 16-entry (0x20-byte)
 aligned base, so the payload *is* the decoded output: nothing to decompress.
 Verified with tools/mgba_run.py --dump palette dumps (see `verify`).
+
+Library form (hgmap.py, hg03_trace.py): containers(rom, type_=3) yields
+(offset, type, w, h) for headers with a zero tail and non-zero w/h; decode(rom, off)
+asserts the type-03 magic and returns (w, h, [u16 ...]); rgb(c) splits to 0-255.
+encode asserts the colour count and bit-15-clear (SystemExit text on failure).
+untested.
 """
 import re
 import struct

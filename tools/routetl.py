@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
-"""Print a route file's frame timeline: ROUTE.txt -> "f<frame> <keys>" per line, plus --tail."""
+"""Print a route file's frame timeline: ROUTE.txt -> "f<frame> line<ln> <keys>" per line.
+
+    python3 tools/shared/tools/routetl.py tools/routes/boot.txt [--tail N]
+
+Route grammar (the repos' tools/routes/*.txt, what mgba_run.py consumes): one
+`<span> <keys>` per line - hold `keys` (`-` = none, `a`, `a*5` style repeats) for `span`
+frames, cumulative from f0; `#`/blank lines skipped. Prints every line, or the last N
+with --tail, then `end f<last>`. Use it to read the proven frame map a shot name claims.
+untested.
+"""
 from __future__ import annotations
 import sys
 

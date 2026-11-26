@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """blobs.py - which type-03 palette banks a screen has loaded.
 
-Each `HG\3\0` container is `16 + 2h` bytes: header + `h` u16 RGB555 colours that the game
-DMA-copies verbatim into PAL RAM (`h` is a colour count, not a height). Matching that ramp
-against a palette dump names the containers the screen loaded and which PAL group each one
-owns - colours only, the pixel data lives in the type-01/04 containers.
+    python3 tools/shared/tools/blobs.py PAL.BIN ROM [ROM ...]
+    (PAL.BIN from: mgba_run.py ... --dump palette:0:1024=out.bin)
 
-usage: blobs.py PAL.BIN ROM [ROM]
-       (PAL.BIN from: mgba_run.py ... --dump palette:0:1024=out.bin)
+Each `HG\\3\\0` container is `16 + 2h` bytes: header + `h` u16 RGB555 colours that the game
+DMA-copies verbatim into PAL RAM (`h` is a colour count, not a height - the container
+grammar is hg03.py's). Matching that ramp against a palette dump names the containers the
+screen loaded and which PAL group each one owns (pal offset % 32 = entry in group) -
+colours only, the pixel data lives in the type-01/04 containers. Scan keeps headers with
+1<=w<=512, 1<=h<=64; only ramps found verbatim in PAL.BIN print, per ROM given.
+untested.
 """
 import re
 import struct

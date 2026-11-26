@@ -3,12 +3,19 @@
 
   python3 tools/shared/tools/gfxpatch.py patch ROM TSV [OUT]     apply every row, fail on mismatch
 
-TSV rows (tab-separated, `#` comments): offset<TAB>old_hex<TAB>new_hex
-  offset  raw ROM offset of the first changed byte
-  old_hex the bytes the ROM is expected to hold (row is skipped-but-verified)
-  new_hex the replacement bytes, same length as old_hex
+TSV rows (tab-separated, `#` comments, blank lines skipped):
+offset<TAB>old_hex<TAB>new_hex
+  offset  raw ROM offset of the first changed byte (hex 0x.. or decimal)
+  old_hex the bytes the ROM is expected to hold - the drift check: any mismatch is a
+          SystemExit naming the offset and the found bytes, before anything is written
+  new_hex the replacement bytes, same length as old_hex (length mismatch, or a row
+          without exactly 3 columns: SystemExit with path:lineno)
 
-The patcher's own checks live in the game repos' tests/test_gfxpatch.py.
+OUT defaults to ROM (in place). Library form: rows(path) yields (off, old, new);
+patch(rom, tsv, out) applies. plate_core.write_stage emits this same grammar; the game
+repos' build.py applies its shipped patches/gfx_*.tsv + patches/code_*.tsv stages with
+the same rule inline. Pinned: both game repos' tests/test_gfxpatch.py - grammar, drift,
+and re-verifying every shipped stage through rows().
 """
 import sys
 

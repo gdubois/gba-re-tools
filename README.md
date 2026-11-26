@@ -14,16 +14,46 @@ container families, uncompressed Shift_JIS pools, 4-byte pointer tables, LZ77). 
 knowledge, not by file sympathy: **every address, atlas record, route and screen table belongs to a game
 repo; every way of finding one belongs here.**
 
-## Current state (2026-11-26)
+## The tools (26, measured 2026-11-26)
 
-**Extracted (2026-11-25; `plate_core.py` joined 2026-11-26, pass 42).** `tools/` here is 26 game-agnostic tools plus
-their logic tests in `tools/tests/` - `atlas_codec atlasgrid band blobs blockcopy boardcells box bps clean dotfind
-gfx_font gfx_inklines gfxpatch glyphhunt grid hg03 hg03_sheet mgba_env plate_core ramdiff romdiff routetl ss_png2raw
-sweep2tsv tilefind vramsum`. `plate_core.py` is game 2's plate-repaint core (pass 37): typeset/ink/validation/
-stage-writing with the carrier tables and fonts passed in and only the shared `atlas_codec` imported; the test that
-asserts its shipped addresses (`hikaru2/tests/test_plate_core.py`) stays with the game. Game repos call them as
-`tools/shared/tools/<name>.py ROM …`, importing helpers with `sys.path.insert(0, os.path.join(TOOLS, "shared", "tools"))`.
-Entries: `hikaru2/docs/passes/pass-03-shared-tool-extraction-landed-2026-11-25.md`,
+Every module's docstring is its interface: exact call/CLI form, input grammars, output shape, error
+modes, and its pin. "no test" below means no test crosses that interface today - the docstring says
+`untested` too. Game repos call them as `tools/shared/tools/<name>.py ROM …`, importing helpers with
+`sys.path.insert(0, os.path.join(TOOLS, "shared", "tools"))`.
+
+| tool | job | consumers today | pinned by |
+|---|---|---|---|
+| `atlas_codec` | chunky 4bpp codec for message-box atlases | 9 hikaru2 + 4 hikaru tools (`gfx_hg04plate gfx_hg05plate gfx_atlas_text hgmap hgbank …`) | `tests/test_atlas_codec.py` in **both** repos (round-trip on shipped tiles + emulator shots); hikaru `test_gfx_link.py` |
+| `atlasgrid` | exact 8x8 cell origins from atlasmap sweep boxes | feeds `gfx_labelbands --tiles-map` (manual chain, both repos) | no test |
+| `band` | read the name-entry marquee from mgba_snap snapshots | ad hoc (name-entry passes) | no test |
+| `blobs` | which HG03 palette banks a screen loaded | hikaru2 AGENTS probe line (`blobs.py p.bin ROM`) | no test |
+| `blockcopy` | copy ROM ranges into a scratch copy (mutation proof) | ad hoc probes | no test |
+| `boardcells` | grid / cursor / stone cells in match shots | hikaru match-path passes | no test |
+| `box` | ASCII map of a screen box + JP/EN frame diff | manual frame checks (pass logs) | no test |
+| `bps` | BPS make/apply/snes-checksum, no deps | hikaru `build.py` + both `audit.py`; hikaru2 release command (AGENTS) | `tests/test_text_patch.py` both repos + `bps.py --selftest` |
+| `clean` | free disk in a published project | skill's release-day tool; neither harness calls it | no test |
+| `coupling` | measure the repo tool layer's game-binding | AGENTS probe line; regenerates `seam-*.tsv` (see below) | no test - this README's seam table is its pin |
+| `dotfind` | yellow ring-cursor centres in setup shots | hikaru setup-screen walks | no test |
+| `gfx_font` | house caps tables (5x7 down to 3 px) | 11 hikaru + 7 hikaru2 label painters | here `tools/tests/test_gfx_font.py`; hikaru `test_gfx_panel.py`/`test_gfx_tabs.py`; hikaru2 `test_plate_core.py` |
+| `gfx_inklines` | ink rows/width/centre of dialog text | passes 61/63 centring (docs) | no test |
+| `gfxpatch` | stage applier (`offset old new` TSV, drift-fail) | every shipped `patches/gfx_*.tsv`; `plate_core.write_stage` emits the grammar | `tests/test_gfxpatch.py` both repos (incl. every shipped stage) |
+| `glyphhunt` | bright components + screen-tile boxes | recon era | no test |
+| `grid` | coordinate-grid overlay on a shot | label-box read-offs (docs) | no test |
+| `hg03` | HG type-03 palette containers (CLI + lib) | `hgmap.py`, `hg03_trace.py` in both repos | no test |
+| `hg03_sheet` | contact sheet of HG 4bpp containers | recon (pass 11 rank banner) | no test |
+| `mgba_env` | the boot seam + the poke grammar | 11 hikaru + 15 hikaru2 repo tools (section below) | here `tools/tests/test_mgba_env.py` (9 tests) |
+| `plate_core` | plate-repaint core: typeset/ink/validation/stage (joined pass 42, game 2's pass-37 core; its shipped-address test stays with the game) | hikaru2 `gfx_hg04plate gfx_hg05plate gfx_nameblob` | hikaru2 `test_plate_core.py` + `test_gfx_nameblob.py` + `test_gfx_hg05plate.py` |
+| `ramdiff` | diff two RAM dumps run-by-run | manual follow-up of `ramgrab.py` (both repos) | no test |
+| `romdiff` | write-range gate + write-log checker | no harness caller today (the skill's gate tool) | no pytest; built-in `--selftest` |
+| `routetl` | route file -> frame timeline | route frame read-offs (hikaru pass 38) | no test |
+| `ss_png2raw` | mGBA >= 0.11 PNG state -> raw v7 | `ss_obj.py` both repos | here `tools/tests/test_ss_png2raw.py` |
+| `sweep2tsv` | mgba_sweep/sentinel log -> atlasmap TSV | `mgba_sweep`/`sentinel` pipes, feeds `gfx_labelbands` | `tests/test_sweep2tsv.py` both repos |
+| `tilefind` | VRAM tile runs back into the ROM | recon era | no test |
+| `vramsum` | vramfind rows -> ROM-range summary | hikaru2 AGENTS probe line | no test |
+
+Untested candidates for a future pass (flagged, not covered here): `hg03 hg03_sheet blobs sweep-chain coupling
+grammar` tools above with "no test"; bps/romdiff have pins but no package-local pytest.
+Extraction entries: `hikaru2/docs/passes/pass-03-shared-tool-extraction-landed-2026-11-25.md`,
 `hikaru/docs/passes/shared-tool-extraction-landed-2026-11-25.md`,
 `hikaru2/docs/passes/pass-42-the-live-generic-tool-layer-moves-into-the-shared-package-2026-11-26.md`.
 
@@ -73,13 +103,15 @@ After the extraction (2026-11-25; the pre-cut seam was 129 tools / 41 generic in
 The `hikaru2` rows were re-measured after pass 41 (dead game-1 machinery quarantined to that repo's
 `tools/worked_examples/`, ruling 10), pass 42 (the move below) and pass 43 (its `tools/mgba_boot.py` deleted -
 one `offset` row and one `test-offset` row go with it, and 13 consumers gained a `sys.path` line for this package);
-the `hikaru` rows stand at that repo's
-last re-measure. `seam-hikaru.tsv` and `seam-hikaru2.tsv` are the `--tsv` rows for each repo, so a moved
-tool is checked against the row, not against memory (`git log` has the pre-cut 41-file generic sets).
+both repos' rows were re-measured for the 2026-11-26 docs pass - hikaru read-only from that repo's root, writing
+only this package's TSVs - and the `hikaru` numbers stand unchanged. `seam-hikaru.tsv` and `seam-hikaru2.tsv`
+are the `--tsv` rows for each repo, so a moved tool is checked against the row, not against memory
+(`git log` has the pre-cut 41-file generic sets).
 
-**`generic` is a filter, not a verdict - here is the verdict (hikaru2, pass 42).** Moved: the 25 above
-(`hg03.py` and `hg03_sheet.py` included: container-format parsers, ROM already an argument, nothing baked)
-plus `plate_core.py`. The 19 generic-classed rows that stay in game 2, each saying so in its own docstring
+**`generic` is a filter, not a verdict - here is the verdict (hikaru2, pass 42).** Moved: the 26 tools in the
+index above (`hg03.py` and `hg03_sheet.py` included: container-format parsers, ROM already an argument, nothing
+baked; `plate_core.py` joined in pass 42; `mgba_env.py` seeded at extraction and grew the boot seam in pass 43).
+The 19 generic-classed rows that stay in game 2, each saying so in its own docstring
 or here: the gate tools `check.py check_rom.py textindex.py splitstatus.py skill.py` (one pinned `rom.sha1`,
 one `text-index.tsv`, one pass log, one vendored skill folder); `rankprobe.py` (game 1's rank-banner tables
 are its worked example - a method for game 2, not shared tooling, ruling 10); the tools whose helper is
@@ -102,8 +134,8 @@ as dead machinery; game 1's copy still keeps its button FACES table there.
 - Keep the CLI shape the game repos already call: `tools/<name>.py ROM …` becomes
   `tools/shared/tools/<name>.py ROM …`.
 - A test that asserts a shipped address stays with the game; a test of the tool's own logic moves with it.
-- The `sys.path` dance to reach sibling tools is the real cost of the split (86/136 and 74/128 files do it
-  after the cut): move a tool with the helpers it imports, or inline the call.
+- The `sys.path` dance to reach sibling tools is the real cost of the split (86 of 136 and 86 of 147 files do
+  it today, measured by `coupling.py`): move a tool with the helpers it imports, or inline the call.
 - Two tools needed a real change, not a copy: `mgba_env.py` finds the game repo's vendored
   `tools/mgba-build` two levels up from its own layout (the package is checked out at
   `<repo>/tools/shared/tools`), with the **cwd** as the fallback - a lookup that only searched inside this

@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """atlasgrid.py - exact 8x8 cell origin of every atlas tile from the zeroing sweep.
 
+    python3 tools/shared/tools/atlasgrid.py ATLASMAP.TSV [--box X:Y:W:H] [--tsv OUT]
+
+Input = an atlasmap TSV (sweep2tsv / tilecells output): `idx rom x0 y0 x1 y1`, rom hex
+without 0x, x/y corners inclusive; rows with rom `-` skipped. stdout: `0xOFF:X:Y` per
+tile; `--tsv` writes `OFF X Y` decimal rows - that file is gfx_labelbands.py's
+`--tiles-map`. Notes (phase, counts, unknowns) go to stderr.
+
 atlasmap records the box of each tile's *visible* pixels, so a cell's origin is only
 pinned to within [x1-7, x0]. The sweep box always lies inside the tile's own 8x8 cell, so
 when the box is no wider/taller than 8 pixels there is exactly one cell on the tile grid
 that can contain it - that is the origin. The grid's phase comes from the sweep boxes that
-are already exactly 8 wide/tall. Boxes that straddle a cell edge (the sweep merged two
-tiles, or one tile is drawn twice) stay unknown and are reported.
-
-usage: atlasgrid.py ATLASMAP.TSV [--box X:Y:W:H] [--tsv OUT]
-prints "0xOFF:X:Y" per tile on stdout; notes on stderr.
+are already exactly 8 wide/tall - no such row, and the tool dies on an empty Counter.
+Boxes that straddle a cell edge (the sweep merged two tiles, or one tile is drawn twice)
+stay unknown and are reported. untested.
 """
 import sys
 from collections import Counter

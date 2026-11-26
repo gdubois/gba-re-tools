@@ -1,10 +1,15 @@
-"""Chunky 4bpp codec for scripted message-box atlases (the game repos' tools/tilecells.py maps them).
+"""Chunky 4bpp codec for the scripted message-box atlases (the game repos' tools/tilecells.py maps them).
 
-One byte = two pixels of one tile row, low nibble first, rows in order. Measured, not
-assumed: filling one ROM window with a single index lights exactly one 8x8 cell, and a
-stripe pattern (low nibble = 15, high = 0) lights the *even* screen columns of that
-cell - see the game repos' tests/test_gfx_link.py / test_atlas_codec.py, which pin it to emulator shots. A
-planar layout explains 24% of the colour variance at the cell; this one explains 99%.
+Import only, no CLI: `from atlas_codec import TILE, dec, enc` (TILE = 32 bytes per 8x8
+tile). dec(32 bytes) -> 8 rows of 8 palette indices; enc is the exact inverse. Index 0
+draws transparent - that is what keeps the dialog frame clean under repainted letters.
+
+One byte = two pixels of one tile row, low nibble first (the *even* screen column), rows
+in byte order. Measured, not assumed: filling one ROM window with a single index lights
+exactly one 8x8 cell, and a stripe pattern (low nibble = 15, high = 0) lights the *even*
+screen columns of that cell. A planar layout explains 24% of the colour variance at the
+cell; this one explains 99%. Pinned: both game repos' tests/test_atlas_codec.py - round
+trip over every shipped tile plus cold-boot emulator probes of nibble/row/index-0.
 """
 
 TILE = 32

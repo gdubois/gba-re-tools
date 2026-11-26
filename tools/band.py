@@ -3,11 +3,14 @@
 
     python3 tools/shared/tools/band.py work/gfx/p20/snap --frames 5400,5800,6200 [--zoom 6]
 
-Reads the snapshots `tools/mgba_snap.py` left behind (f<FRAME>.png, f<FRAME>_oam.bin) and
-for each frame prints the seven marquee OBJ cells (screen x, chunk) plus the canvas window
-that is on screen, then saves f<FRAME>_band.png: the y24-44 strip zoomed, so the band's
-letters can be read. The canvas is the 224x16 strip described in tools/gfx_marquee.py;
-canvas column 0 is the first letter of the message.
+Reads the snapshots the repo tool `tools/mgba_snap.py` left behind (f<FRAME>.png,
+f<FRAME>_oam.bin) and for each frame prints the seven marquee OBJ cells (screen x,
+canvas x, chunk) plus the canvas window on screen, then saves f<FRAME>_band.png: the
+y24-44 strip zoomed, so the band's letters can be read. The canvas is the 224x16 strip
+described in tools/gfx_marquee.py; canvas column 0 is the first letter of the message.
+OAM slots 1-7, the y24-44 strip and the 32 px chunk step are that marquee's measured
+layout - wrong screen, wrong numbers. Needs PIL. Missing f<FRAME>_oam.bin/png: OSError.
+untested.
 """
 import argparse
 import os

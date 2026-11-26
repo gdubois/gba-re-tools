@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """boardcells.py - report the board grid, the cyan cursor cell and stone cells in match shots.
 
-  python3 tools/shared/tools/boardcells.py work/gfx/p39/cursor1/*.png
-Board: intersections at x = X0 + P*c, y = Y0 + P*r; X0/Y0/P are derived from the dark grid lines
-(measured 9x9: x=15+16c, y=15+16r), so 13x13 / 19x19 shots work too. Stones are found by their
-solid dark body (grid lines are 1px, stones ~12px discs); the cursor is the cyan 4-point star.
+    python3 tools/shared/tools/boardcells.py work/gfx/p39/cursor1/*.png
+
+One line per PNG: grid size, x0 and pitch, then sorted (col,row) cells per kind, or
+"no board" when fewer than 3 grid lines are found. Board: intersections at
+x = X0 + P*c, y = Y0 + P*r; X0/Y0/P are derived from the dark grid lines (measured 9x9:
+x=15+16c, y=15+16r), so 13x13 / 19x19 shots work too. Stones are found by their solid
+dark body (grid lines are 1px, stones ~12px discs); the cursor is the cyan 4-point star
+(b>200 g>150 r<140 - that screen's cursor hue). Needs PIL. untested.
 """
 import sys
 from PIL import Image

@@ -1,4 +1,17 @@
-"""5x7 capital font used for repainted 32 px graphics labels (rows top to bottom)."""
+"""5x7 capital font tables for repainted graphics labels - import only, no CLI.
+
+    from gfx_font import GLYPHS, FONT6, FONT5, FONT4, FONT3
+
+Every table maps the same charset (A-Z 0-9 space and - . , / ?) to rows of "#"=ink
+"."=blank, top to bottom, uniform per-table width x height (a ragged table breaks every
+caller's pitch maths): GLYPHS 5x7; FONT6/FONT5 drop the least-inked interior rows for
+two-line button faces; FONT4 4 px wide; FONT3 3 px caps - hand-drawn where column
+dropping mangles the letter (HAND3) - for the 16 px in-match tab cells
+(tools/gfx_tabs.py). plate_core typesets against these dicts (font["A"] sets the cell
+size). Pinned: tools/tests/test_gfx_font.py - shape, charset complete, no two
+characters collapse to one bitmap (FONT3's O/8 collision is the pinned-known
+exception).
+"""
 
 GLYPHS = {
     "A": (".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"),

@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Locate drawn text inside a screen region: brightest pixels, boxes, tile grid.
 
-Prints one row per connected component: pixels, top-left/bottom-right in pixels,
-and the 8x8 tile range it covers in VRAM tile indices for a given map base.
+    python3 tools/shared/tools/glyphhunt.py --pal PRAM.BIN --shot SHOT.png \
+        [--x0 0 --y0 0 --x1 240 --y1 160] [--thr 20]
 
-Usage: glyphhunt.py --pal PRAM --shot shot.png [--x0 0 --y0 126 --x1 240 --y1 160]
+--pal: PAL RAM dump read as u16 RGB555, first 0x200 bytes (mgba_run --dump palette);
+--shot must be an 8-bit RGB/RGBA PNG (a mgba shot; other bit depths assert). "Bright" =
+the pixel's nearest palette colour has RGB555 sum >= --thr. Prints the bright-pixel
+count, then one row per connected component: pixels, screen bbox, size, and the 8x8
+screen-tile range it covers (x//8 .. x//8). CLI only - it parses argv and runs at
+import, so it cannot be imported as a library. untested.
 """
 import argparse
 import struct

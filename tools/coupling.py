@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """Measure how game-bound each tool is - the seam for the shared tool package
-(gba-re-tools). Run from a GAME repo root:
+(gba-re-tools). Run from a GAME repo root: it globs that cwd's tools/*.py and tests/*.py
+(no subdirectories), so it reads the repo's tool layer, not this package.
 
-    python3 -X utf8 tools/coupling.py            # counts + the generic candidate list
-    python3 -X utf8 tools/coupling.py --generic   # just the candidate paths
-    python3 -X utf8 tools/coupling.py --tsv       # one row per file: path<TAB>class
+    python3 -X utf8 tools/shared/tools/coupling.py            # counts + the generic candidate list
+    python3 -X utf8 tools/shared/tools/coupling.py --generic   # just the candidate paths
+    python3 -X utf8 tools/shared/tools/coupling.py --tsv       # one row per file: path<TAB>class
 
+--tsv grammar: header `path\\tclass`, then tools rows classed generic | offset |
+rom-name | offset,rom-name and test rows test-generic | test-offset. These rows are
+what this package's seam-hikaru.tsv / seam-hikaru2.tsv hold; re-measure after every
+repo-side tool move so a moved tool is checked against the row, not memory.
 "generic" means only that the file bakes no address and names no ROM: hg03.py and
 rankprobe.py pass that test while still being shaped around one game's structures, so
-the list needs human triage before anything moves.
+the list needs human triage before anything moves. shortcut (tags()): "rom-name" only
+spots the literal "Hikaru no Go", and offsets shorter than 5 hex digits are ignored.
+untested - the package README's seam table is its pin.
 """
 import glob
 import re

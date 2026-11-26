@@ -2,10 +2,12 @@
 
   python3 tools/shared/tools/tilefind.py work/gfx/options/ppu_000080.vram.bin ROM [--lo 0] [--hi 0x8000]
 
-Prints runs of consecutive VRAM tiles that also run consecutively in the ROM:
-  VRAMrange  ROMrange  tiles(WxH if the pitch is square-ish)
-Guessing the rectangle: a run of N tiles whose VRAM pitch != N tiles is a strip
-of a bigger tilemap; group further by eye with sheet.py renders.
+Every 32-byte tile in the VRAM dump's [--lo, --hi) window is looked up verbatim in the
+ROM (uncompressed art only); hits consecutive in both merge into one run. Prints runs of
+>= 4 tiles as `vram 0x.. ..  rom 0x..  pitch N` (the last column is the tile count -
+name kept from the original output) plus a summary count. A run of N tiles whose VRAM
+pitch != N is a strip of a bigger tilemap; group further by eye with sheet.py renders.
+untested.
 """
 import sys
 
