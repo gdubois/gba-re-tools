@@ -15,8 +15,9 @@ a file (one range + comment per line), not a single long Makefile line.
   - a changed byte is covered by neither a write nor an allowed range.
 Bytes past the end of ORIG count as 0xFF.
 
-No pytest file: python -X utf8 tools/shared/tools/romdiff.py --selftest pins the range +
-write-log rules (self-contained synthetic ROMs)."""
+Pinned: tools/tests/test_romdiff.py runs --selftest and the CLI exit codes (0 clean, 1 on a
+stray byte, a write-log drift, a short NEW, a usage error); `python -X utf8
+tools/shared/tools/romdiff.py --selftest` still stands alone on a build machine."""
 import bisect, mmap, sys
 
 def load_writes(path):

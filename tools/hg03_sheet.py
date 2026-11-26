@@ -4,18 +4,23 @@
     python3 tools/shared/tools/hg03_sheet.py ROM OUT.png [TYPE] [OFF0 OFF1]
 
 HG header: "HG", u8 type, 0, u16 w, u16 h, 8 zero bytes; payload follows (grammar is
-hg03.py's). Candidates need 2<=w<=240, 2<=h<=80, zero tail and payload inside the ROM;
+hg03.py's). Candidates come from `hg03.scan` with this tool's filters - types 0-15,
+2<=w<=240, 2<=h<=80, zero tail - so they are a header-grammar test, not a payload one;
+the extra in-ROM payload test below is a render constraint (a 4bpp row is stride bytes).
+Those bounds let h reach 80, which is why this sheet lists type-03 rows blobs.py's
+h<=64 drops (measured 2026-11-26: 1 on game 2, 5 on game 1 - hg03.py's docstring).
 pass TYPE to keep one type - without it type 3 palette ramps render as noise, judge by
 eye. Other types are label/graphics bitmaps; the rank-up banner (pass 11) was type 07:
 4bpp rows, stride = ceil(w/2) + 1, top row last (bottom-up). Each cell is rendered both
 ways (bottom-up then top-down) so the sheet shows which reading matches the screen.
-stdout lists the cells in sheet order; cells sort by payload area. Needs PIL. untested.
+stdout lists the cells in sheet order; cells sort by payload area. Needs PIL.
+untested (the render path); its header filter is hg03.scan's, pinned there.
 """
-import math
-import re
-import struct
 import sys
+
 from PIL import Image
+
+from hg03 import scan
 
 
 def render(rom, off, w, h, bottom_up, stride):
@@ -36,18 +41,11 @@ def main():
     typ = int(sys.argv[3], 0) if len(sys.argv) > 3 else None
     lo, hi = (int(sys.argv[4], 0), int(sys.argv[5], 0)) if len(sys.argv) > 5 else (0, len(rom))
     cells = []
-    for m in re.finditer(b"HG[\x00-\x0f]\x00", rom):
-        o = m.start()
+    for o, t, w, h in scan(rom, range(16) if typ is None else (typ,), (2, 240), (2, 80)):
         if not lo <= o < hi:
             continue
-        t = rom[o + 2]
-        if typ is not None and t != typ:
-            continue
-        w, h = struct.unpack_from("<HH", rom, o + 4)
-        if not (2 <= w <= 240 and 2 <= h <= 80) or rom[o + 8:o + 16] != b"\0" * 8:
-            continue
         stride = (w + 1) // 2 + 1
-        if o + 16 + stride * h > len(rom):
+        if o + 16 + stride * h > len(rom):   # payload must fit: a render limit, not a header one
             continue
         cells.append((o, t, w, h, render(rom, o, w, h, True, stride),
                       render(rom, o, w, h, False, stride)))

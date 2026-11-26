@@ -8,23 +8,22 @@ Each `HG\\3\\0` container is `16 + 2h` bytes: header + `h` u16 RGB555 colours th
 DMA-copies verbatim into PAL RAM (`h` is a colour count, not a height - the container
 grammar is hg03.py's). Matching that ramp against a palette dump names the containers the
 screen loaded and which PAL group each one owns (pal offset % 32 = entry in group) -
-colours only, the pixel data lives in the type-01/04 containers. Scan keeps headers with
-1<=w<=512, 1<=h<=64; only ramps found verbatim in PAL.BIN print, per ROM given.
-untested.
+colours only, the pixel data lives in the type-01/04 containers. The scan is `hg03.scan`
+with this tool's filters - 1<=w<=512, 1<=h<=64, the 8-byte zero tail NOT checked: those
+bounds are what publish the 264-blob row in hikaru2 `docs/re/graphics.md`, while
+`hg03.containers` (no bounds) finds 285 on the same dump; why they differ is hg03.py's
+docstring. Only ramps found verbatim in PAL.BIN print, per ROM given.
+Pinned: tools/tests/test_hg03.py asserts these defaults against scan().
 """
 import re
-import struct
 import sys
+
+from hg03 import scan
 
 
 def blobs(rom):
-    out = []
-    for m in re.finditer(b"HG\x03\x00", rom):
-        h = m.start()
-        w, hh = struct.unpack("<HH", rom[h + 4:h + 8])
-        if 1 <= w <= 512 and 1 <= hh <= 64:
-            out.append((h, w, hh))
-    return out
+    """The type-03 headers this tool keeps, as (offset, w, colour-count)."""
+    return [(o, w, hh) for o, _, w, hh in scan(rom, (3,), (1, 512), (1, 64), tail=False)]
 
 
 def main():

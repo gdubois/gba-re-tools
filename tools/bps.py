@@ -13,8 +13,9 @@ the original are SourceRead, the rest TargetRead, long runs of one byte TargetCo
 Use xdelta3 instead for disc images and >16 MiB files: `xdelta3 -e -s ORIG BUILT OUT`,
 verify with `xdelta3 -d -s ORIG OUT check.bin` and compare hashes.
 snes-checksum is a plain byte sum - power-of-two ROM sizes only (3/6 MB need the
-mirrored-sum rule). Pinned: both game repos' tests/test_text_patch.py applies the
-shipped text patch through this CLI; --selftest covers make/apply.
+mirrored-sum rule). Pinned: here `tools/tests/test_bps.py` (the library round-trip, every
+link of the CRC chain, and `--selftest`); both game repos' `tests/test_text_patch.py`
+applies the shipped text patch through this CLI.
 """
 import sys, zlib
 

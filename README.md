@@ -26,11 +26,11 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `atlas_codec` | chunky 4bpp codec for message-box atlases | 9 hikaru2 + 4 hikaru tools (`gfx_hg04plate gfx_hg05plate gfx_atlas_text hgmap hgbank …`) | `tests/test_atlas_codec.py` in **both** repos (round-trip on shipped tiles + emulator shots); hikaru `test_gfx_link.py` |
 | `atlasgrid` | exact 8x8 cell origins from atlasmap sweep boxes | feeds `gfx_labelbands --tiles-map` (manual chain, both repos) | no test |
 | `band` | read the name-entry marquee from mgba_snap snapshots | ad hoc (name-entry passes) | no test |
-| `blobs` | which HG03 palette banks a screen loaded | hikaru2 AGENTS probe line (`blobs.py p.bin ROM`) | no test |
+| `blobs` | which HG03 palette banks a screen loaded | hikaru2 AGENTS probe line (`blobs.py p.bin ROM`) | here `tools/tests/test_hg03.py` (its `scan` filters asserted) |
 | `blockcopy` | copy ROM ranges into a scratch copy (mutation proof) | ad hoc probes | no test |
 | `boardcells` | grid / cursor / stone cells in match shots | hikaru match-path passes | no test |
 | `box` | ASCII map of a screen box + JP/EN frame diff | manual frame checks (pass logs) | no test |
-| `bps` | BPS make/apply/snes-checksum, no deps | hikaru `build.py` + both `audit.py`; hikaru2 release command (AGENTS) | `tests/test_text_patch.py` both repos + `bps.py --selftest` |
+| `bps` | BPS make/apply/snes-checksum, no deps | hikaru `build.py` + both `audit.py`; hikaru2 release command (AGENTS) | here `tools/tests/test_bps.py`; `tests/test_text_patch.py` both repos; `bps.py --selftest` |
 | `clean` | free disk in a published project | skill's release-day tool; neither harness calls it | no test |
 | `coupling` | measure the repo tool layer's game-binding | AGENTS probe line; regenerates `seam-*.tsv` (see below) | no test - this README's seam table is its pin |
 | `dotfind` | yellow ring-cursor centres in setup shots | hikaru setup-screen walks | no test |
@@ -39,20 +39,23 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `gfxpatch` | stage applier (`offset old new` TSV, drift-fail) | every shipped `patches/gfx_*.tsv`; `plate_core.write_stage` emits the grammar | `tests/test_gfxpatch.py` both repos (incl. every shipped stage) |
 | `glyphhunt` | bright components + screen-tile boxes | recon era | no test |
 | `grid` | coordinate-grid overlay on a shot | label-box read-offs (docs) | no test |
-| `hg03` | HG type-03 palette containers (CLI + lib) | `hgmap.py`, `hg03_trace.py` in both repos | no test |
-| `hg03_sheet` | contact sheet of HG 4bpp containers | recon (pass 11 rank banner) | no test |
+| `hg03` | HG type-03 palette containers; its `scan()` is the package's one HG-header predicate | `hgmap.py`, `hg03_trace.py` in both repos; `blobs.py` + `hg03_sheet.py` here | here `tools/tests/test_hg03.py` (fabricated headers, every filter edge, one real-ROM smoke row) |
+| `hg03_sheet` | contact sheet of HG 4bpp containers | recon (pass 11 rank banner) | no test (render path); its header filter is `hg03.scan`'s, pinned there |
 | `mgba_env` | the boot seam + the poke grammar | 11 hikaru + 15 hikaru2 repo tools (section below) | here `tools/tests/test_mgba_env.py` (9 tests) |
 | `plate_core` | plate-repaint core: typeset/ink/validation/stage (joined pass 42, game 2's pass-37 core; its shipped-address test stays with the game) | hikaru2 `gfx_hg04plate gfx_hg05plate gfx_nameblob` | hikaru2 `test_plate_core.py` + `test_gfx_nameblob.py` + `test_gfx_hg05plate.py` |
 | `ramdiff` | diff two RAM dumps run-by-run | manual follow-up of `ramgrab.py` (both repos) | no test |
-| `romdiff` | write-range gate + write-log checker | no harness caller today (the skill's gate tool) | no pytest; built-in `--selftest` |
+| `romdiff` | write-range gate + write-log checker | no harness caller today (the skill's gate tool) | here `tools/tests/test_romdiff.py` (`--selftest` + the CLI exit codes) |
 | `routetl` | route file -> frame timeline | route frame read-offs (hikaru pass 38) | no test |
 | `ss_png2raw` | mGBA >= 0.11 PNG state -> raw v7 | `ss_obj.py` both repos | here `tools/tests/test_ss_png2raw.py` |
 | `sweep2tsv` | mgba_sweep/sentinel log -> atlasmap TSV | `mgba_sweep`/`sentinel` pipes, feeds `gfx_labelbands` | `tests/test_sweep2tsv.py` both repos |
 | `tilefind` | VRAM tile runs back into the ROM | recon era | no test |
 | `vramsum` | vramfind rows -> ROM-range summary | hikaru2 AGENTS probe line | no test |
 
-Untested candidates for a future pass (flagged, not covered here): `hg03 hg03_sheet blobs sweep-chain coupling
-grammar` tools above with "no test"; bps/romdiff have pins but no package-local pytest.
+Untested candidates for a future pass (flagged, not covered here): the `hg03_sheet` render path, the
+`sweep-chain coupling grammar`, and the tools above still marked "no test". Pass 45 closed `hg03`
+(one `scan()` for all three HG scans; the filters were measured on both dumps so no consumer's
+found-set moved), `blobs` (its filter defaults asserted against `scan()`), and package-local pytest
+for `bps` and `romdiff`.
 Extraction entries: `hikaru2/docs/passes/pass-03-shared-tool-extraction-landed-2026-11-25.md`,
 `hikaru/docs/passes/shared-tool-extraction-landed-2026-11-25.md`,
 `hikaru2/docs/passes/pass-42-the-live-generic-tool-layer-moves-into-the-shared-package-2026-11-26.md`.

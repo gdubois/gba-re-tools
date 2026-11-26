@@ -14,26 +14,55 @@ The game copies the payload verbatim into palette RAM at a 16-entry (0x20-byte)
 aligned base, so the payload *is* the decoded output: nothing to decompress.
 Verified with tools/mgba_run.py --dump palette dumps (see `verify`).
 
-Library form (hgmap.py, hg03_trace.py): containers(rom, type_=3) yields
-(offset, type, w, h) for headers with a zero tail and non-zero w/h; decode(rom, off)
-asserts the type-03 magic and returns (w, h, [u16 ...]); rgb(c) splits to 0-255.
-encode asserts the colour count and bit-15-clear (SystemExit text on failure).
-untested.
+Library form: `scan(rom, types, wlim, hlim, tail)` is the ONE HG-header predicate in the
+package - `containers(rom, type_=3)` is `scan(rom, (type_,))`, and `blobs.py` +
+`hg03_sheet.py` call `scan` with their own type filter and bounds as arguments. The three
+filters stay different because they disagree on both dumps (type-03, measured 2026-11-26,
+game 2 / game 1): raw `HG\\3\\0` headers 590 / 273 -> `containers` 285 / 272 (no bounds:
+21 / 85 of them have h > 64, all inside the ROM), `blobs` 264 / 187 (its h <= 64 drops
+those), `hg03_sheet` 265 / 192 (its h <= 80 keeps the 1 / 5 rows with h = 80 that blobs
+drops). The zero-tail test and every w bound are measured no-ops on both dumps (0 dirty
+tails, max w 240), so each tool keeps the found-set its own docs already publish
+(hikaru2 `docs/re/graphics.md`: blobs finds 264, one live at F441B4) - filters are
+arguments here, never an averaged default. Pass the bounds in; do not merge the filters.
+`decode(rom, off)` asserts the type-03 magic and returns (w, h, [u16 ...]); `rgb(c)`
+splits to 0-255. encode asserts the colour count and bit-15-clear (SystemExit text on
+failure). Pinned: `tools/tests/test_hg03.py` (fabricated headers: every filter edge) and
+its `test_real_rom_smoke`, skipped in a clone with no `rom/`.
 """
 import re
 import struct
 import sys
 
 MAGIC = b"HG"
+HEADER = MAGIC + b"[\x00-\xff]\x00"   # header start: "HG", any type byte, 0
+
+
+def scan(rom, types=(3,), wlim=(1, None), hlim=(1, None), tail=True):
+    """Yield (offset, type, w, h) for every HG header that passes the filters.
+
+    TYPES: type bytes to keep (a range works); TAIL: require the 8 zero tail bytes;
+    WLIM/HLIM: inclusive (min, max) bounds on w/h, None = open. Every HG scan in the
+    package calls this; the filters are arguments on purpose - the module docstring has
+    the measured reason the three callers' found-sets differ.
+    """
+    for m in re.finditer(HEADER, rom):
+        o = m.start()
+        t = rom[o + 2]
+        if t not in types:
+            continue
+        w, h = struct.unpack_from("<HH", rom, o + 4)
+        if tail and rom[o + 8:o + 16] != b"\0" * 8:
+            continue
+        if not (wlim[0] <= w and (wlim[1] is None or w <= wlim[1])
+                and hlim[0] <= h and (hlim[1] is None or h <= hlim[1])):
+            continue
+        yield o, t, w, h
 
 
 def containers(rom, type_=3):
-    """Yield (offset, type, w, h) for every well-formed HG container."""
-    for m in re.finditer(MAGIC + bytes([type_, 0]), rom):
-        o = m.start()
-        w, h = struct.unpack_from("<HH", rom, o + 4)
-        if rom[o + 8:o + 16] == b"\0" * 8 and w and h:
-            yield o, type_, w, h
+    """Yield (offset, type, w, h) for every well-formed HG container (zero tail, w/h >= 1)."""
+    return scan(rom, (type_,))
 
 
 def decode(rom, off):
