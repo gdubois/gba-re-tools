@@ -55,7 +55,6 @@ tools/hunt.py	offset,rom-name
 tools/layers.py	generic
 tools/lzmatch.py	offset
 tools/mesen_qa.py	rom-name
-tools/mgba_boot.py	offset
 tools/mgba_bp.py	offset
 tools/mgba_run.py	offset
 tools/mgba_sav.py	offset
@@ -132,7 +131,6 @@ tests/test_gfxpatch.py	test-generic
 tests/test_hg05.py	test-offset
 tests/test_hgbank.py	test-offset
 tests/test_hgmap.py	test-offset
-tests/test_mgba_boot.py	test-offset
 tests/test_mgba_sav.py	test-offset
 tests/test_plate_core.py	test-offset
 tests/test_qa_baseline.py	test-generic

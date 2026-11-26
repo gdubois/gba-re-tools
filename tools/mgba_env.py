@@ -1,20 +1,74 @@
 #!/usr/bin/env python3
-"""Self-healing LD_PRELOAD for the mGBA Python bindings: `import mgba_env` before any `import mgba`.
+"""The one mGBA boot seam and the one poke grammar, shared by both game repos.
 
-libmgba in the game repo's tools/mgba-build is built without PNG, so it drops the eReader symbols; without
-tools/mgba-build/mgba-shim.so preloaded, `import mgba` dies on
+`import mgba_env` (or `ensure_env()`) above the first `capstone`/`mgba` import: it puts the vendored
+build on `sys.path` and re-execs once with the shim preloaded. `parse_pokes`/`poke` are the
+`--poke` grammar and the EWRAM/IWRAM writer every probe shares.
+
+libmgba in the game repo's tools/mgba-build is built without PNG, so it drops the eReader symbols;
+without tools/mgba-build/mgba-shim.so preloaded, `import mgba` dies on
 `undefined symbol: EReaderScanLoadImage`. LD_PRELOAD is read at exec, so set it and re-exec once
 (the second pass sees the shim already listed and imports normally). Windows clones have no .so to
 preload, so it is a no-op there.
+
+The LD_PRELOAD marker is the only guard, so the boot runs at import time and still re-execs exactly
+once: `import mgba_env` alone is the whole preamble (both repos' existing consumers), and a consumer
+that says `ensure_env()` out loud gets a no-op on the second pass.
 """
+import glob
 import os
 import sys
 
-# shortcut: the shim is vendored per game repo, so the caller's tools/mgba-build (harness commands all run from
-# the repo root) is the fallback; a copy vendored next to this file would win if one ever lands here.
-SHIM = next((p for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), "mgba-build", "mgba-shim.so"),
-                         os.path.join(os.getcwd(), "tools", "mgba-build", "mgba-shim.so")) if os.path.exists(p)), "")
+HERE = os.path.dirname(os.path.abspath(__file__))
+# The vendored mgba-build (bindings + shim) belongs to the game repo, not here: this package is
+# checked out at <repo>/tools/shared/tools, so two levels up is that repo's tools/, and cwd is the
+# fallback for an unusual checkout. Standalone (this package's own suite) finds neither, which makes
+# ensure_env() a no-op instead of silently skipping the preload in a game repo.
+TOOLS = next((t for t in (os.path.dirname(os.path.dirname(HERE)), os.path.join(os.getcwd(), "tools"))
+              if os.path.isdir(os.path.join(t, "mgba-build"))), HERE)
+SHIM = os.path.join(TOOLS, "mgba-build", "mgba-shim.so")
 
-if SHIM and "mgba-shim.so" not in os.environ.get("LD_PRELOAD", ""):
-    os.environ["LD_PRELOAD"] = (os.environ.get("LD_PRELOAD", "") + ":" + SHIM).lstrip(":")
-    os.execv(sys.executable, [sys.executable] + sys.argv)
+
+def ensure_env() -> None:
+    """Put the game repo's vendored mGBA build on sys.path; re-exec once with mgba-shim.so preloaded."""
+    for _p in glob.glob(os.path.join(TOOLS, "mgba-build", "python", "lib.*")):
+        sys.path.insert(0, _p)
+    sys.path.insert(0, HERE)
+    sys.path.insert(0, TOOLS)
+    if os.path.exists(SHIM) and "mgba-shim.so" not in os.environ.get("LD_PRELOAD", ""):
+        os.environ["LD_PRELOAD"] = (os.environ.get("LD_PRELOAD", "") + ":" + SHIM).lstrip(":")
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+
+
+def parse_pokes(specs):
+    """--poke specs "FRAME:ADDR:VAL[:WIDTH]" -> [(frame, addr, val, width)].
+
+    Fields parse base-0 (0x hex or decimal); WIDTH is the byte width, default 4 (u32),
+    the extension ramwp/mgba_bp/vramtilewatch document. val is masked to 32 bits.
+    Negative fields raise: a negative frame never fires (it silently no-op'd), and a
+    negative addr/val was always nonsense.
+    """
+    out = []
+    for s in specs:
+        parts = s.split(":")
+        if len(parts) not in (3, 4):
+            raise ValueError(f'--poke wants "FRAME:ADDR:VAL[:WIDTH]", got {s!r}')
+        nums = [int(x, 0) for x in parts]
+        if any(n < 0 for n in nums):
+            raise ValueError(f"--poke fields must be non-negative, got {s!r}")
+        out.append((nums[0], nums[1], nums[2] & 0xFFFFFFFF,
+                    nums[3] if len(parts) == 4 else 4))
+    return out
+
+
+def poke(core, addr, val, width=4):
+    """Little-endian `width`-byte write into EWRAM/IWRAM at the CPU address ADDR."""
+    if 0x03000000 <= addr < 0x03008000:
+        mem, off = core.memory.iwram, addr - 0x03000000
+    else:
+        mem, off = core.memory.wram, addr - 0x02000000
+    for b in range(width):
+        mem.u8[off + b] = val >> (8 * b) & 0xFF
+
+
+ensure_env()  # the compat seam: both repos' `import mgba_env` preambles are this line's job

@@ -27,6 +27,32 @@ Entries: `hikaru2/docs/passes/pass-03-shared-tool-extraction-landed-2026-11-25.m
 `hikaru/docs/passes/shared-tool-extraction-landed-2026-11-25.md`,
 `hikaru2/docs/passes/pass-42-the-live-generic-tool-layer-moves-into-the-shared-package-2026-11-26.md`.
 
+## The boot seam: `tools/mgba_env.py`
+
+Both repos' mGBA probes boot the same way and poke the same way, and both halves live here. Pass 43
+(hikaru2) lifted the boot dance and the `--poke` grammar out of that repo's `tools/mgba_boot.py`, which is
+now deleted, into this module - which the extraction pass had already seeded with the import-time
+`LD_PRELOAD` fix:
+
+- `ensure_env()` - the game repo's vendored `tools/mgba-build` (the python bindings and `mgba-shim.so`) onto
+  `sys.path`, then the LD_PRELOAD re-exec. The marker is `LD_PRELOAD` containing `mgba-shim.so`: the boot is
+  idempotent, so a second `ensure_env()` is a no-op and an external `LD_PRELOAD=…` invocation never re-execs.
+- `parse_pokes(specs)` - the one `--poke "FRAME:ADDR:VAL[:WIDTH]"` grammar (base-0 fields, val masked to 32
+  bits, WIDTH default 4).
+- `poke(core, addr, val, width=4)` - the little-endian EWRAM/IWRAM writer behind every `--poke` and every
+  repo-side `Session.poke32`.
+
+`ensure_env()` also runs at **import time**, guarded only by that marker, because that is the shape both repos
+already have in their sources - a bare `import mgba_env` is the whole preamble:
+
+| repo | import shape | consumers |
+|---|---|---|
+| `hikaru` | `import mgba_env  # noqa: F401,E402` | 11: `hg03_trace mgba_run mgba_snap pcbreak rambp ramwatch ramwp rankprobe vram_trace vram_watch vramtilewatch`. That repo still pins the pre-move copy (`66bacaa`: the LD_PRELOAD part only, no `sys.path` or poke grammar), so it picks the rest up whenever its own session bumps the submodule - nothing here breaks on the bump, which is why the side effect stays. |
+| `hikaru2` | `import mgba_env`, or `from mgba_env import parse_pokes[, poke]` | 15: the 11 above plus `dmawp mgba_bp`, and `qa_tour scenewalk`, which only want the grammar (their boot comes through `mgba_run`) |
+
+`tools/tests/test_mgba_env.py` pins the grammar, the one re-exec, the no-op on the second pass and the
+import-time boot.
+
 ## The seam, measured
 
 `tools/coupling.py` classifies a game repo's tool layer by baked facts. Run it **from a game repo root**:
@@ -42,10 +68,12 @@ After the extraction (2026-11-25; the pre-cut seam was 129 tools / 41 generic in
 | repo | tools | generic (no baked address, no ROM name) | game-bound | tests | tests asserting shipped addresses | files juggling `sys.path` |
 |---|---|---|---|---|---|---|
 | `hikaru` | 104 | 17 | 87 | 32 | 13 | 86 of 136 |
-| `hikaru2` | 119 | 19 | 100 | 30 | 18 | 75 of 149 |
+| `hikaru2` | 118 | 19 | 99 | 29 | 17 | 86 of 147 |
 
 The `hikaru2` rows were re-measured after pass 41 (dead game-1 machinery quarantined to that repo's
-`tools/worked_examples/`, ruling 10) and pass 42 (the move below); the `hikaru` rows stand at that repo's
+`tools/worked_examples/`, ruling 10), pass 42 (the move below) and pass 43 (its `tools/mgba_boot.py` deleted -
+one `offset` row and one `test-offset` row go with it, and 13 consumers gained a `sys.path` line for this package);
+the `hikaru` rows stand at that repo's
 last re-measure. `seam-hikaru.tsv` and `seam-hikaru2.tsv` are the `--tsv` rows for each repo, so a moved
 tool is checked against the row, not against memory (`git log` has the pre-cut 41-file generic sets).
 
@@ -76,10 +104,11 @@ as dead machinery; game 1's copy still keeps its button FACES table there.
 - A test that asserts a shipped address stays with the game; a test of the tool's own logic moves with it.
 - The `sys.path` dance to reach sibling tools is the real cost of the split (86/136 and 74/128 files do it
   after the cut): move a tool with the helpers it imports, or inline the call.
-- Two tools needed a real change, not a copy: `mgba_env.py` finds the vendored
-  `tools/mgba-build/mgba-shim.so` by walking up from the **cwd** (a `__file__`-relative lookup would search
-  inside this package and silently skip the preload), and `clean.py` takes its project dir from the cwd, not
-  from `__file__`'s parent.
+- Two tools needed a real change, not a copy: `mgba_env.py` finds the game repo's vendored
+  `tools/mgba-build` two levels up from its own layout (the package is checked out at
+  `<repo>/tools/shared/tools`), with the **cwd** as the fallback - a lookup that only searched inside this
+  package would silently skip the preload, and a cwd-only one breaks a probe started from another directory.
+  `clean.py` takes its project dir from the cwd, not from `__file__`'s parent.
 
 ## Stays in a game repo, always
 
