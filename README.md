@@ -32,7 +32,7 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `box` | ASCII map of a screen box + JP/EN frame diff | manual frame checks (pass logs) | no test |
 | `bps` | BPS make/apply/snes-checksum, no deps | hikaru `build.py` + both `audit.py`; hikaru2 release command (AGENTS) | here `tools/tests/test_bps.py`; `tests/test_text_patch.py` both repos; `bps.py --selftest` |
 | `clean` | free disk in a published project | skill's release-day tool; neither harness calls it | no test |
-| `coupling` | measure the repo tool layer's game-binding | AGENTS probe line; regenerates `seam-*.tsv` (see below) | no test - this README's seam table is its pin |
+| `coupling` | measure the repo tool layer's game-binding | AGENTS probe line; regenerates the consumer seam inventories (see below) | no test - this README's seam table is its pin |
 | `dotfind` | yellow ring-cursor centres in setup shots | hikaru setup-screen walks | no test |
 | `gfx_font` | house caps tables (5x7 down to 3 px) | 11 hikaru + 7 hikaru2 label painters | here `tools/tests/test_gfx_font.py`; hikaru `test_gfx_panel.py`/`test_gfx_tabs.py`; hikaru2 `test_plate_core.py` |
 | `gfx_inklines` | ink rows/width/centre of dialog text | passes 61/63 centring (docs) | no test |
@@ -92,7 +92,7 @@ import-time boot.
 
 ```
 python3 -X utf8 tools/shared/tools/coupling.py            # counts + generic candidates
-python3 -X utf8 tools/shared/tools/coupling.py --tsv      # path<TAB>class rows (seam-*.tsv are these)
+python3 -X utf8 tools/shared/tools/coupling.py --tsv      # path<TAB>class rows (the consumer inventories are these)
 ```
 
 After the extraction (2026-11-25; the pre-cut seam was 129 tools / 41 generic in `hikaru` and 132 / 42 in
@@ -107,26 +107,16 @@ The `hikaru2` rows were re-measured after pass 41 (dead game-1 machinery quarant
 `tools/worked_examples/`, ruling 10), pass 42 (the move below) and pass 43 (its `tools/mgba_boot.py` deleted -
 one `offset` row and one `test-offset` row go with it, and 13 consumers gained a `sys.path` line for this package);
 both repos' rows were re-measured for the 2026-11-26 docs pass - hikaru read-only from that repo's root, writing
-only this package's TSVs - and the `hikaru` numbers stand unchanged. `seam-hikaru.tsv` and `seam-hikaru2.tsv`
-are the `--tsv` rows for each repo, so a moved tool is checked against the row, not against memory
-(`git log` has the pre-cut 41-file generic sets).
+only this package's TSVs - and the `hikaru` numbers stand unchanged.
+The inventories and the per-tool stay verdicts now live with the repo they measure:
 
-**`generic` is a filter, not a verdict - here is the verdict (hikaru2, pass 42).** Moved: the 26 tools in the
-index above (`hg03.py` and `hg03_sheet.py` included: container-format parsers, ROM already an argument, nothing
-baked; `plate_core.py` joined in pass 42; `mgba_env.py` seeded at extraction and grew the boot seam in pass 43).
-The 19 generic-classed rows that stay in game 2, each saying so in its own docstring
-or here: the gate tools `check.py check_rom.py textindex.py splitstatus.py skill.py` (one pinned `rom.sha1`,
-one `text-index.tsv`, one pass log, one vendored skill folder); `rankprobe.py` (game 1's rank-banner tables
-are its worked example - a method for game 2, not shared tooling, ruling 10); the tools whose helper is
-repo-bound, the binding visible in the line that imports it - `atlasmap.py` drives `mesen_qa.py`,
-`gfx_labelbands.py` imports `gbagfx.py`/`gfx_labels.py`, `gfx_pairrender.py` imports game 2's `hg05.py`, and
-`layers mgba_shots patchdiff poke ppu_regs ramgrab regscan ss_disp` import this repo's `mgba_run.Session`;
-plus two that pass the filter only because their baked knowledge is a route and a grammar, not an address -
-`gfx_blobpaint.py` bakes game 2's `name_entry` route, shot frames and pixel threshold, and `g1align.py`
-cross-checks this repo's EN overlay against game 1's script through `slots.read_slots`. Nothing was
-parameterized to move any of them: a tool that needs a repo helper stays with the helper.
-`gfx_labelpaint.py` is no longer a stay row - pass 41 quarantined game 2's copy to `tools/worked_examples/`
-as dead machinery; game 1's copy still keeps its button FACES table there.
+| consumer | inventory + verdicts |
+|---|---|
+| `hikaru2` | its repo: `docs/re/seam.tsv` + `docs/re/tool-seam.md` (moved out 2026-11-26, pass 46) |
+| `hikaru` | still here: `seam-hikaru.tsv` — **handed-off-to: pending game-1 session**, which re-measures into its own tree when it bumps the submodule; data not lost meanwhile |
+
+A moved tool is checked against the row, not against memory (`git log` has the pre-cut 41-file generic
+sets, and pass 42's verdict prose for hikaru2 before the move).
 
 ## Contract for a tool that lives here
 
