@@ -41,7 +41,7 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `grid` | coordinate-grid overlay on a shot | label-box read-offs (docs) | no test |
 | `hg03` | HG type-03 palette containers; its `scan()` is the package's one HG-header predicate | `hgmap.py`, `hg03_trace.py` in both repos; `blobs.py` + `hg03_sheet.py` here | here `tools/tests/test_hg03.py` (fabricated headers, every filter edge, one real-ROM smoke row) |
 | `hg03_sheet` | contact sheet of HG 4bpp containers | recon (pass 11 rank banner) | no test (render path); its header filter is `hg03.scan`'s, pinned there |
-| `mgba_env` | the boot seam + the poke grammar | 11 hikaru + 15 hikaru2 repo tools (section below) | here `tools/tests/test_mgba_env.py` (9 tests) |
+| `mgba_env` | the boot seam + the poke grammar | 11 hikaru + 15 hikaru2 repo tools (section below) | here `tools/tests/test_mgba_env.py` (10 tests) |
 | `plate_core` | plate-repaint core: typeset/ink/validation/stage (joined pass 42, game 2's pass-37 core; its shipped-address test stays with the game) | hikaru2 `gfx_hg04plate gfx_hg05plate gfx_nameblob` | hikaru2 `test_plate_core.py` + `test_gfx_nameblob.py` + `test_gfx_hg05plate.py` |
 | `ramdiff` | diff two RAM dumps run-by-run | manual follow-up of `ramgrab.py` (both repos) | no test |
 | `romdiff` | write-range gate + write-log checker | no harness caller today (the skill's gate tool) | here `tools/tests/test_romdiff.py` (`--selftest` + the CLI exit codes) |

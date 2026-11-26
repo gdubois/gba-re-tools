@@ -15,7 +15,10 @@ if os.path.exists(_VENDOR):  # marker already set => the import-time boot is a n
     os.environ["LD_PRELOAD"] = (_PREV + ":" + _VENDOR).lstrip(":")
 import mgba_env  # noqa: E402
 
-os.environ["LD_PRELOAD"] = _PREV  # each test sets its own marker state
+if _PREV:  # each test sets its own marker state; an empty-but-set marker would un-skip a
+    os.environ["LD_PRELOAD"] = _PREV  # game repo's emulator tests in a process that preloaded nothing
+else:
+    del os.environ["LD_PRELOAD"]
 
 
 def test_parse_pokes_reads_hex_addr_and_decimal_val():
@@ -75,3 +78,9 @@ def test_ensure_env_is_idempotent_when_called_twice(monkeypatch):
     mgba_env.ensure_env()
     mgba_env.ensure_env()
     assert mgba_env.HERE in sys.path
+
+
+def test_no_empty_marker_is_left_in_the_session():
+    # a game repo skips its emulator tests on `"LD_PRELOAD" in os.environ`; this file's bare
+    # import must not leave an empty marker that un-skips them in a process that preloaded nothing
+    assert os.environ.get("LD_PRELOAD") != ""  # absent or a real path, never an empty marker
