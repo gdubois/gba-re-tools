@@ -80,7 +80,7 @@ already have in their sources - a bare `import mgba_env` is the whole preamble:
 
 | repo | import shape | consumers |
 |---|---|---|
-| `hikaru` | `import mgba_env  # noqa: F401,E402` | 11: `hg03_trace mgba_run mgba_snap pcbreak rambp ramwatch ramwp rankprobe vram_trace vram_watch vramtilewatch`. That repo still pins the pre-move copy (`66bacaa`: the LD_PRELOAD part only, no `sys.path` or poke grammar), so it picks the rest up whenever its own session bumps the submodule - nothing here breaks on the bump, which is why the side effect stays. |
+| `hikaru` | `from mgba_env import ensure_env` (plus `parse_pokes`/`poke` in the three tools that poke), called out loud at the top of the preamble | 11: `hg03_trace mgba_run mgba_snap pcbreak rambp ramwatch ramwp rankprobe vram_trace vram_watch vramtilewatch` - converted 2026-11-26, so their per-tool `glob`/`BUILD` preambles are gone; `ramwp` keeps its own wider `poke` (SRAM/VRAM too - its repo's `docs/re/tool-seam.md` says why) |
 | `hikaru2` | `import mgba_env`, or `from mgba_env import parse_pokes[, poke]` | 15: the 11 above plus `dmawp mgba_bp`, and `qa_tour scenewalk`, which only want the grammar (their boot comes through `mgba_run`) |
 
 `tools/tests/test_mgba_env.py` pins the grammar, the one re-exec, the no-op on the second pass and the
@@ -105,15 +105,16 @@ After the extraction (2026-11-25; the pre-cut seam was 129 tools / 41 generic in
 
 The `hikaru2` rows were re-measured after pass 41 (dead game-1 machinery quarantined to that repo's
 `tools/worked_examples/`, ruling 10), pass 42 (the move below) and pass 43 (its `tools/mgba_boot.py` deleted -
-one `offset` row and one `test-offset` row go with it, and 13 consumers gained a `sys.path` line for this package);
-both repos' rows were re-measured for the 2026-11-26 docs pass - hikaru read-only from that repo's root, writing
-only this package's TSVs - and the `hikaru` numbers stand unchanged.
+one `offset` row and one `test-offset` row go with it, and 13 consumers gained a `sys.path` line for this package).
+Both repos now keep and re-measure their own rows: game 1 re-measured on 2026-11-26, after its boot-seam
+conversion, and the rows came out byte-identical to this package's last `seam-hikaru.tsv`
+(sha256 `b28be64e…2a689f55`) - the 104 / 17 / 87 / 32 / 13 and 86-of-136 numbers stand unchanged.
 The inventories and the per-tool stay verdicts now live with the repo they measure:
 
 | consumer | inventory + verdicts |
 |---|---|
 | `hikaru2` | its repo: `docs/re/seam.tsv` + `docs/re/tool-seam.md` (moved out 2026-11-26, pass 46) |
-| `hikaru` | still here: `seam-hikaru.tsv` — **handed-off-to: pending game-1 session**, which re-measures into its own tree when it bumps the submodule; data not lost meanwhile |
+| `hikaru` | its repo: `docs/re/seam.tsv` + `docs/re/tool-seam.md` (game 1 re-measured into its own tree 2026-11-26; `seam-hikaru.tsv` is deleted here now that both halves of the handoff exist) |
 
 A moved tool is checked against the row, not against memory (`git log` has the pre-cut 41-file generic
 sets, and pass 42's verdict prose for hikaru2 before the move).

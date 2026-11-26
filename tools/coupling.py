@@ -9,10 +9,9 @@
 
 --tsv grammar: header `path\\tclass`, then tools rows classed generic | offset |
 rom-name | offset,rom-name and test rows test-generic | test-offset. These rows are
-what each consumer repo keeps in its OWN tree (hikaru2: docs/re/seam.tsv, verdicts
-in docs/re/tool-seam.md); this package keeps only seam-hikaru.tsv, handed off when
-game 1's session re-measures into its own tree; re-measure after every repo-side
-tool move so a moved tool is checked against the row, not memory.
+what each consumer repo keeps in its OWN tree (both Hikaru repos keep `docs/re/seam.tsv`
+plus `docs/re/tool-seam.md`); this package keeps no inventory - re-measure after every
+repo-side tool move so a moved tool is checked against the row, not memory.
 "generic" means only that the file bakes no address and names no ROM: hg03.py and
 rankprobe.py pass that test while still being shaped around one game's structures, so
 the list needs human triage before anything moves. shortcut (tags()): "rom-name" only
