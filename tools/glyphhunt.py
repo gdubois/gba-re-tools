@@ -5,7 +5,8 @@
         [--x0 0 --y0 0 --x1 240 --y1 160] [--thr 20]
 
 --pal: PAL RAM dump read as u16 RGB555, first 0x200 bytes (mgba_run --dump palette);
---shot must be an 8-bit RGB/RGBA PNG (a mgba shot; other bit depths assert). "Bright" =
+--shot must be an 8-bit RGB/RGBA PNG (a mgba shot; PIL reads it, any other mode/depth
+asserts). "Bright" =
 the pixel's nearest palette colour has RGB555 sum >= --thr. Prints the bright-pixel
 count, then one row per connected component: pixels, screen bbox, size, and the 8x8
 screen-tile range it covers (x//8 .. x//8). CLI only - it parses argv and runs at
@@ -13,51 +14,8 @@ import, so it cannot be imported as a library. untested.
 """
 import argparse
 import struct
-import zlib
 
-
-def read_png(path):
-    d = open(path, "rb").read()
-    assert d[:8] == b"\x89PNG\r\n\x1a\n"
-    i, w, h, depth, ctype, raw = 8, 0, 0, 0, 0, b""
-    while i < len(d):
-        ln = struct.unpack(">I", d[i:i + 4])[0]
-        t, b = d[i + 4:i + 8], d[i + 8:i + 8 + ln]
-        if t == b"IHDR":
-            w, h, depth, ctype = struct.unpack(">IIBB", b[:10])
-        elif t == b"IDAT":
-            raw += b
-        i += 12 + ln
-    assert depth == 8 and ctype in (2, 6), "need 8-bit RGB/RGBA PNG"
-    bpp = 3 if ctype == 2 else 4
-    stride = w * bpp
-    out, prev = bytearray(w * h * bpp), bytearray(w * h * bpp)
-    f = zlib.decompress(raw)
-    p = 0
-    for y in range(h):
-        ft = f[p]; p += 1
-        line = bytearray(f[p:p + stride]); p += stride
-        if ft == 1:
-            for x in range(bpp, stride):
-                line[x] = (line[x] + line[x - bpp]) & 255
-        elif ft == 2:
-            for x in range(stride):
-                line[x] = (line[x] + prev[x]) & 255
-        elif ft == 3:
-            for x in range(stride):
-                a = line[x - bpp] if x >= bpp else 0
-                line[x] = (line[x] + ((a + prev[x]) >> 1)) & 255
-        elif ft == 4:
-            for x in range(stride):
-                a = line[x - bpp] if x >= bpp else 0
-                bb, c = prev[x], prev[x - bpp] if x >= bpp else 0
-                q = a + bb - c
-                pa, pb, pc = abs(q - a), abs(q - bb), abs(q - c)
-                pr = a if pa <= pb and pa <= pc else (bb if pb <= pc else c)
-                line[x] = (line[x] + pr) & 255
-        out[y * stride:(y + 1) * stride] = line
-        prev = line
-    return w, h, bpp, out
+from PIL import Image
 
 
 def main():
@@ -70,7 +28,9 @@ def main():
     ap.add_argument("--y1", type=int, default=160)
     ap.add_argument("--thr", type=int, default=20)
     a = ap.parse_args()
-    w, h, bpp, buf = read_png(a.shot)
+    shot = Image.open(a.shot)
+    assert shot.mode in ("RGB", "RGBA"), "need 8-bit RGB/RGBA PNG"
+    at = shot.load()
     pal = open(a.pal, "rb").read()
     rgb = {}
     for k in range(0, min(len(pal), 0x200), 2):
@@ -79,7 +39,7 @@ def main():
             continue
         rgb[(c & 0x1F) * 8, ((c >> 5) & 0x1F) * 8, (c >> 10) * 8] = k // 2
     px = [(x, y) for y in range(a.y0, a.y1) for x in range(a.x0, a.x1)
-          if rgb.get(tuple(buf[(y * w + x) * bpp:(y * w + x) * bpp + 3]), -1) >= a.thr]
+          if rgb.get(at[x, y][:3], -1) >= a.thr]
     print("bright pixels:", len(px))
     s = set(px)
     seen = set()
