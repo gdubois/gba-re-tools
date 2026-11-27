@@ -1,6 +1,8 @@
 # Translation rules — binding in every repo that consumes this package
 
-Adopted 2026-11-27 by user ruling (hikaru `docs/decisions.md` 32, hikaru2 `docs/decisions.md` 20).
+Adopted 2026-11-27 by user ruling (hikaru `docs/decisions.md` 32, hikaru2 `docs/decisions.md` 20);
+extended same day by hikaru 33 / hikaru2 21 (case rules 9-10; the rules apply in full to **both**
+Hikaru games, shipped strings included).
 These rules bind translators and reviewers across all games in the family. The per-game dictionary
 (section 3) resolves the concrete words and names; where a rule and the dictionary disagree, the
 dictionary wins for that string, and the controller amends one file, not the other.
@@ -86,7 +88,21 @@ Fix source typos (a mis-spelled kana name, a doubled particle) and never carry a
 into a stage - but a source **pun or wordplay is not a typo**: it gets a translation that keeps
 the joke (project default), or a translator note when it cannot survive.
 
-## 9. Typography inside the machine's limits (suggested, not yet ruled)
+## 9. Case: sentences are mixed case
+
+Sentences and dialogue use ordinary mixed case - "I am telling you this", never "I AM TELLING YOU
+THIS". Use full caps for a line only where the **source** uses them for emphasis or shouting, or
+where the delivery is a shout that needs carrying. Non-sentences are exempt: menu items, spell /
+skill / item names, buttons and labels may be full caps.
+
+## 10. Consistency
+
+One style per element class, patch-wide: if menu items use full caps, **all** menu items use full
+caps; likewise dialogue punctuation, date and counter formats, address forms. The dictionary (or
+its notes column) records the house style chosen for each class; the reviewer checks copy against
+the class standard, not only against individual rows.
+
+## 11. Typography inside the machine's limits (suggested, not yet ruled)
 
 Proposed additions for the user to confirm:
 
@@ -96,14 +112,12 @@ Proposed additions for the user to confirm:
   caps lack the apostrophe - rephrase rather than fake-glyph it);
 - numerals: Arabic digits and thousands separators; counters follow the domain convention
   (`W 3 - L 1`, ruling 16's `W / L / D`);
-- case policy: buttons/labels/plates use the shipped Title Case of the house fonts, dialogue prose
-  uses sentence case;
 - legal/copyright blocks are per-game rulings, not style choices (both Hikaru games ruled them
   Japanese as shipped - hikaru2 ruling 19).
 
 ## Priority when rules collide
 
-official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8) >
+official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-10) >
 style defaults. The engine stays the first answer to "it does not fit" for **meaning** - a box
 that only holds an abbreviation rung may deserve widening instead; rung choice is recorded (1) so
 the engine can undo it.
