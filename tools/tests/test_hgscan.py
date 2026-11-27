@@ -69,6 +69,20 @@ def main():
         assert r.returncode == 0, r.stderr
         idx2 = open(os.path.join(out, "index.tsv")).read()
         assert "raw" in idx2 and any(p.startswith("raw_") for p in os.listdir(out))
+        # montage: --pal recolours (RGB sheets with burned-in offsets), plain stays L
+        from PIL import Image
+        pp = os.path.join(td, "pal.bin")
+        open(pp, "wb").write(struct.pack("<16H", *(0x7FFF - i for i in range(16))))
+        r = subprocess.run([sys.executable, "-X", "utf8", TOOL, rp, "--out", out,
+                            "--pal", pp], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        sheet = os.path.join(out, "montage_00.png")
+        assert os.path.exists(sheet), os.listdir(out)
+        assert Image.open(sheet).mode == "RGB", "hgscan --pal must recolour 4bpp renders"
+        r = subprocess.run([sys.executable, "-X", "utf8", TOOL, rp, "--out", out],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        assert Image.open(sheet).mode == "L", "no --pal keeps the grey sheet"
     print("ok")
 
 
