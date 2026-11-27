@@ -1,25 +1,34 @@
 # Translation rules — binding in every repo that consumes this package
 
-Adopted 2026-11-27 by user ruling (hikaru `docs/decisions.md` 32, hikaru2 `docs/decisions.md` 20);
-extended same day by hikaru 33 / hikaru2 21 (case rules 9-10; the rules apply in full to **both**
-Hikaru games, shipped strings included).
+**Final 2026-11-27** (user): the 14-rule set below is adopted as binding (hikaru
+`docs/decisions.md` 32/33/34, hikaru2 20/21/22), in full for **both** Hikaru games, shipped
+strings included. The review rulings (myth-entity romanisation, per-surface menu case,
+typography, rules 12-14 incl. never-censor) are inlined where they arose; the set is closed -
+changes go through a new decision row in the game repos.
 These rules bind translators and reviewers across all games in the family. The per-game dictionary
 (section 3) resolves the concrete words and names; where a rule and the dictionary disagree, the
 dictionary wins for that string, and the controller amends one file, not the other.
 
-## 1. Names that do not fit — the length ladder
+## 1. Strings that do not fit — the fitting ladder
 
-When a rendering slot cannot hold a full name, go down the ladder and stop at the first rung that fits:
+**Names**: stop at the first rung that fits.
 
 1. the full name;
 2. the **given name (first name) only**;
 3. as many leading letters of the first name as fit, **marked with a final period** (`Sumikoro.`).
 
+**Other UI strings** (labels, buttons, menus, headers):
+
+1. the full term;
+2. a **shorter dictionary-approved rendering** (`the Tengen room` -> `Go to Tengen` in a 14-column
+   field) - approved once, in the dictionary, then reused identically everywhere;
+3. as many leading letters as fit, **marked with a final period**.
+
 Measured in **rendered cells/pixels, not characters or bytes** - count what the target font/plate
 actually draws (SJIS double-width cells, half-width kana, proportional house caps all differ).
 The rung chosen is recorded next to the string (dictionary `max` column or the stage note), so a
 later pass with a wider box can undo it. A period is an abbreviation marker, never decoration:
-names at rung 1 or 2 get no period.
+full names and approved synonyms get no period.
 
 (For the Hikaru repos this supersedes the older "full names everywhere, redraw wider" glossary
 line: redrawing the box stays the preferred fix when it is cheap, but the ladder is the approved
@@ -54,12 +63,10 @@ style brief and code comments, so it does not get renamed). Rules:
   `Gabriel`, not `Gaburieru`;
 - use the settled English name for real-world figures and known gods/entities (`Zeus`, `Chimera`).
 
-Open question flagged 2026-11-27 (not ruled): East-Asian mythological entities with several English
-renderings. Shipped art in both games already carries romanisations (`GENBU SET`, `SEIRYU SET` -
-the four guardian creatures). Proposed default: keep the romanisation for these unless the source
-context quotes a Western name; Genbu has no single settled English form ("Black Tortoise" vs
-"Dark Warrior"), so a rename would trade a settled patch string for a contested one. Awaiting the
-user's call.
+**Ruled 2026-11-27 (user): East-Asian mythological entities keep the romanisation** (`GENBU SET`,
+`SEIRYU SET`...) when no Western name is quoted in the source and no single settled English form
+exists. Rule 5 fires only for names the source itself adapts from Western ones (`Gaburieru` ->
+Gabriel) or entities with one settled English name (`Zeus`, `Chimera`).
 
 ## 5. Official releases outrank invented translations
 
@@ -101,10 +108,13 @@ One style per element class, patch-wide: if menu items use full caps, **all** me
 caps; likewise dialogue punctuation, date and counter formats, address forms. The dictionary (or
 its notes column) records the house style chosen for each class; the reviewer checks copy against
 the class standard, not only against individual rows.
+**Ruled 2026-11-27 (user): the menu/label class is per rendering surface** - drawn plate/label art
+is FULL CAPS (both games' house fonts are caps-only), engine-drawn menu rows are Title Case;
+consistency binds within each family.
 
-## 11. Typography inside the machine's limits (suggested, not yet ruled)
+## 11. Typography inside the machine's limits (ruled 2026-11-27, user)
 
-Proposed additions for the user to confirm:
+Binding:
 
 - punctuation map: full-width forms become ASCII (`「」` -> `"..."`, `『』` -> `'...'`,
   `・・・` -> `...`, `！？` -> `!?`); the engine's line-break/`{wait}` control codes stay;
@@ -115,9 +125,31 @@ Proposed additions for the user to confirm:
 - legal/copyright blocks are per-game rulings, not style choices (both Hikaru games ruled them
   Japanese as shipped - hikaru2 ruling 19).
 
+## 12. Character voice: one register per character
+
+Japanese marks politeness in the verb (です/だ, slang, honorific speech); English must choose words
+instead. Each speaking character gets **one English register** mapped from how they speak in the
+source - formal, blunt, childish, slangy - recorded in the dictionary (voice column or
+`docs/style-reference.md`) and **held across every scene**. The reviewer checks new dialogue
+against the register, not only against term rows.
+
+## 13. Supplied subjects and pronouns
+
+Japanese drops subjects freely; English cannot. When the translation must supply a pronoun or
+name, it matches the dictionary's per-character gender/number - never inferred from a single
+line's context. A speaker the dictionary has no row for gets a proposed row **before** the line
+is staged.
+
+## 14. Never censor
+
+Translate the source as it is: no softening of insults, threats, death, or adult content, and no
+expanding what the source leaves brief. Fidelity to register (12) governs *how* it reads, not
+*whether* it is there. (Machine limits - the fitting ladder, font repertoire - are layout
+problems, not content decisions.)
+
 ## Priority when rules collide
 
-official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-10) >
+official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-14) >
 style defaults. The engine stays the first answer to "it does not fit" for **meaning** - a box
 that only holds an abbreviation rung may deserve widening instead; rung choice is recorded (1) so
 the engine can undo it.
