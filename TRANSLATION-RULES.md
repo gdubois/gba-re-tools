@@ -2,8 +2,9 @@
 
 **Final 2026-11-27** (user): the 14-rule set below is adopted as binding (hikaru
 `docs/decisions.md` 32/33/34, hikaru2 20/21/22), in full for **both** Hikaru games, shipped
-strings included. The review rulings (myth-entity romanisation, per-surface menu case,
-typography, rules 12-14 incl. never-censor) are inlined where they arose; the set is closed -
+strings included - rule **15** (Latin-only user entry) was added the same day by the user.
+The review rulings (myth-entity romanisation, per-surface menu case,
+typography, rules 12-14 incl. never-censor) are inlined where they arose; further
 changes go through a new decision row in the game repos.
 These rules bind translators and reviewers across all games in the family. The per-game dictionary
 (section 3) resolves the concrete words and names; where a rule and the dictionary disagree, the
@@ -147,9 +148,18 @@ expanding what the source leaves brief. Fidelity to register (12) governs *how* 
 *whether* it is there. (Machine limits - the fitting ladder, font repertoire - are layout
 problems, not content decisions.)
 
+## 15. User entry is Latin letters and Arabic numerals only (ruled 2026-11-27, user)
+
+Anything the player is asked to type (names, passwords, search fields) takes **Latin alphabet
+and/or Arabic digits only** - never kana, kanji, or any other script. Rip out the pure-Japanese
+entry modes entirely: their buttons/pills/tabs are not drawn, and the engine cannot switch to
+them (not merely defaulting away - the kana modes must be unreachable). The Latin grid boots as
+the only mode. A name typed on the Latin grid flows through the whole name chain (list, plate,
+records) in Latin.
+
 ## Priority when rules collide
 
-official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-14) >
+official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-15) >
 style defaults. The engine stays the first answer to "it does not fit" for **meaning** - a box
 that only holds an abbreviation rung may deserve widening instead; rung choice is recorded (1) so
 the engine can undo it.
