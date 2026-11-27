@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""hgscan.py - decode every image an ROM's known art formats carry, to PNG, for eyes.
+
+    python3 -X utf8 tools/shared/tools/hgscan.py ROM --out DIR [--lo 0] [--hi 0]
+        [--kinds hg04,hg05,lz4,lz8] [--minlen 64] [--nomontage]
+
+Formats (grammas pinned by the package's own tests - hg04.py, hg05.py, gbagfx.py):
+  HG04  'HG' 04 00, u16 blocks, u16 bpp(4|8), u16 flags, u32 len==blocks*64,
+        2 zero bytes; payload at +16. bpp8: blocks raw 8x8 8bpp tiles.
+        bpp4: blocks 8x16 cells (2 planar 4bpp tiles each).
+  HG05  'HG' 05 00 header + count x [u32 off][u32 len] runs of verbatim planar
+        4bpp tiles (the OBJ glyph pools). The HG02 map that streams it carries
+        no pixels; it is listed in the index as hg02-map (no PNG).
+  LZ77  GBA self-describing blocks: first byte 0x10 (4bpp) / 0x11 (8bpp),
+        23-bit decompressed size; the decoded bytes are planar/8bpp tiles.
+        A block whose size is not a multiple of 32 is listed kind=data, no PNG
+        (it is code or table, not tiles).
+  HG01/HG02/HG03 are maps/palettes: listed in the index without a PNG.
+
+Each decodable record becomes DIR/<kind>_<off>.png - tiles laid left-to-right,
+wrapping at 1024 px, one palette index per gray level (index 0 -> black; for
+OBJ pools the ink is usually a high index). DIR/index.tsv rows:
+off  kind  blocks  bpp  decoded  png  note. Sort by hand with
+`sort -k2` or read the montage sheets DIR/montage_*.png (PIL tiles, 8 px grid).
+
+Vision use: read the montages in chunks; anything with glyphs/kanji is a
+screen-art candidate to attribute with hgptrscan/vramsum/gfx_atlaslive.
+"""
+import argparse
+import os
+import struct
+import sys
+
+TILE4, TILE8 = 32, 64
+
+
+def tile_gba4(d):
+    """4bpp planar tile -> 64 palette indices (row-major)."""
+    return [sum((d[8 * p + y] >> (7 - x) & 1) << p for p in range(4))
+            for y in range(8) for x in range(8)]
+
+
+def tiles_4bpp(d):
+    return [t for i in range(0, len(d) - TILE4 + 1, TILE4) for t in [tile_gba4(d[i:i + TILE4])]]
+
+
+def tiles_8bpp(d):
+    return [list(d[i:i + TILE8]) for i in range(0, len(d) - TILE8 + 1, TILE8)]
+
+
+def lz77(rom, off):
+    """Decompress one GBA LZ77 block at off -> (pixels_bytes, next_off) or None."""
+    if rom[off] not in (0x10, 0x11, 0x30, 0x40, 0x41):
+        return None
+    size = (rom[off + 1] | (rom[off + 2] << 8) | (rom[off + 3] << 16)) & 0xFFFFFF
+    if not (32 <= size <= 0x20000):
+        return None
+    out, p, end = bytearray(), off + 4, len(rom)
+    while len(out) < size and p < end:
+        flags = rom[p]
+        p += 1
+        for _ in range(8):
+            if len(out) >= size:
+                break
+            if flags & 1:
+                if p + 2 > end:
+                    return None
+                d0, d1 = rom[p], rom[p + 1]
+                p += 2
+                disp, ln = ((d1 & 0xF0) << 4) | d0, (d1 & 0x0F) + 3
+                if disp == 0 or disp > len(out):
+                    return None
+                for k in range(ln):
+                    out.append(out[len(out) - disp])
+            else:
+                if p >= end:
+                    return None
+                out.append(rom[p])
+                p += 1
+            flags >>= 1
+    return bytes(out), p
+
+
+def hg_containers(rom):
+    """offset -> (type, header_len_ok) for every sane HG header."""
+    off, out = 0, {}
+    while True:
+        off = rom.find(b"HG", off)
+        if off < 0 or off + 16 > len(rom):
+            break
+        t = rom[off + 2]
+        if rom[off + 3:off + 4] != b"\x00" or t not in (1, 2, 3, 4, 5):
+            off += 4
+            continue
+        ok = False
+        if t == 4:
+            cnt, bpp, flags, size = struct.unpack_from("<HHHI", rom, off + 4)
+            ok = bpp in (4, 8) and size == cnt * 64 and 0 < cnt <= 0x10000
+        elif t == 5:
+            cnt = struct.unpack_from("<H", rom, off + 4)[0]
+            runlen = struct.unpack_from("<H", rom, off + 10)[0]
+            ok = 0 < cnt <= 0x4000
+            if ok:
+                try:
+                    first_off, first_len = struct.unpack_from("<II", rom, off + 16)
+                    ok = (first_len % 32 == 0 and 0 < first_len <= 0x100000
+                          and off + first_off < len(rom))
+                except struct.error:
+                    ok = False
+                _ = runlen
+        elif t == 3:
+            w, h = struct.unpack_from("<HH", rom, off + 4)
+            ok = 0 < h <= 0x4000 and 16 + 2 * h <= 0x40000
+        elif t in (1, 2):
+            cnt = struct.unpack_from("<H", rom, off + 4)[0]
+            ok = cnt <= 0x4000
+        if ok:
+            out[off] = t
+            off += 16
+        else:
+            off += 4
+    return out
+
+
+def write_png(path, tiles, bpp):
+    from PIL import Image
+    per = 8 if bpp == 8 else 64
+    n = len(tiles)
+    cols = min(128, max(1, 1024 // 8))
+    rows = (n + cols - 1) // cols
+    img = Image.new("L", (cols * 8, rows * 8), 0)
+    px = img.load()
+    for i, t in enumerate(tiles):
+        x, y = (i % cols) * 8, (i // cols) * 8
+        for yy in range(8):
+            for xx in range(8):
+                v = t[yy * 8 + xx] if len(t) > yy * 8 + xx else 0
+                px[x + xx, y + yy] = v * 16 if bpp == 4 else v
+    img.save(path)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("rom")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--lo", type=lambda x: int(x, 0), default=0)
+    ap.add_argument("--hi", type=lambda x: int(x, 0), default=0)
+    ap.add_argument("--minlen", type=int, default=64)
+    ap.add_argument("--nomontage", action="store_true")
+    ap.add_argument("--raw", action="append", default=[],
+                    help="OFF:LEN[:BPP] raw tile window, no container header")
+    args = ap.parse_args()
+    rom = open(args.rom, "rb").read()
+    hi = args.hi or len(rom)
+    os.makedirs(args.out, exist_ok=True)
+    rows, pngs = [], []
+
+    cont = hg_containers(rom)
+    for off in sorted(cont):
+        if not (args.lo <= off < hi):
+            continue
+        t = cont[off]
+        if t == 4:
+            cnt, bpp, _, _ = struct.unpack_from("<HHHI", rom, off + 4)
+            pay = rom[off + 16:off + 16 + cnt * 64]
+            tiles = tiles_8bpp(pay) if bpp == 8 else tiles_4bpp(pay)
+            name = "hg04_%06X.png" % off
+            write_png(os.path.join(args.out, name), tiles, bpp)
+            rows.append((off, "hg04", cnt, bpp, cnt * 64, name, ""))
+            pngs.append(name)
+        elif t == 5:
+            cnt = struct.unpack_from("<H", rom, off + 4)[0]
+            tbl = rom[off + 16:off + 16 + 8 * cnt]
+            pay, bad = b"", False
+            for o, ln in struct.iter_unpack("<II", tbl):
+                if ln % 32 or o + ln > len(rom):
+                    bad = True
+                    break
+                pay += rom[o:o + ln]
+            if bad or not pay:
+                rows.append((off, "hg05-bad", cnt, 4, 0, "", "table inconsistent"))
+                continue
+            name = "hg05_%06X.png" % off
+            write_png(os.path.join(args.out, name), tiles_4bpp(pay), 4)
+            rows.append((off, "hg05", len(pay) // 32, 4, len(pay), name, ""))
+            pngs.append(name)
+        else:
+            kind = {1: "hg01-map", 2: "hg02-map", 3: "hg03-pal"}[t]
+            rows.append((off, kind, 0, 0, 0, "", "no pixels"))
+
+    for spec in args.raw:
+        p = spec.split(":")
+        o, ln, bpp = int(p[0], 0), int(p[1], 0), int(p[2]) if len(p) > 2 else 4
+        data = rom[o:o + ln]
+        tiles = tiles_4bpp(data) if bpp == 4 else tiles_8bpp(data)
+        name = "raw_%06X.png" % o
+        write_png(os.path.join(args.out, name), tiles, bpp)
+        rows.append((o, "raw", len(tiles), bpp, len(data), name, "explicit window"))
+        pngs.append(name)
+    spans = []
+    for off, t in cont.items():
+        end = off + 16
+        if t == 4:
+            cnt = struct.unpack_from("<H", rom, off + 4)[0]
+            end = off + 16 + cnt * 64
+        elif t == 5:
+            cnt = struct.unpack_from("<H", rom, off + 4)[0]
+            end = off + 16 + 8 * cnt
+            for o, ln in struct.iter_unpack("<II", rom[off + 16:off + 16 + 8 * cnt]):
+                end = max(end, o + ln)
+        spans.append((off, end))
+    spans.sort()
+    merged = []
+    for a, b in spans:
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    cands, mi = set(), 0
+    for b in (0x10, 0x11, 0x30, 0x40, 0x41):
+        o = 0
+        while True:
+            o = rom.find(bytes([b]), o, hi)
+            if o < 0:
+                break
+            cands.add(o)
+            o += 1
+    skip_until = 0
+    for off in sorted(cands):
+        if off < skip_until:
+            continue
+        while mi < len(merged) and merged[mi][1] <= off:
+            mi += 1
+        if mi < len(merged) and merged[mi][0] <= off:
+            continue
+        got = lz77(rom, off)
+        if got and got[0]:
+            data, nxt = got
+            if len(data) >= args.minlen:
+                if len(data) % 32:
+                    rows.append((off, "lz-data", 0, 0, len(data), "", "not tile-aligned"))
+                else:
+                    bpp = 8 if rom[off] in (0x11, 0x41) else 4
+                    kind = "lz4" if bpp == 4 else "lz8"
+                    name = "%s_%06X.png" % (kind, off)
+                    tiles = tiles_4bpp(data) if bpp == 4 else tiles_8bpp(data)
+                    write_png(os.path.join(args.out, name), tiles, bpp)
+                    rows.append((off, kind, len(tiles), bpp, len(data), name, ""))
+                    pngs.append(name)
+            skip_until = max(nxt, off + 4)
+
+    for o, kind, blocks, bpp, dec, png, note in sorted(set(rows)):
+        print("0x%06X  %-9s blocks=%6s bpp=%s dec=0x%06X  %s %s"
+              % (o, kind, blocks, bpp, dec, png, note))
+    with open(os.path.join(args.out, "index.tsv"), "w", encoding="utf-8") as fh:
+        fh.write("off\tkind\tblocks\tbpp\tdecoded\tpng\tnote\n")
+        for r in sorted(set(rows)):
+            fh.write("0x%06X\t%s\t%s\t%s\t%s\t%s\t%s\n" % r)
+
+    if pngs and not args.nomontage:
+        from PIL import Image
+        tiles_png = sorted(pngs)
+        sheet, cur, cw, ch, maxh, x, y = None, [], 0, 0, 0, 0, 0
+        W = 2048
+        for i in range(0, len(tiles_png), 60):
+            pass
+        # simple sequential sheet: paste up to 60 PNGs per sheet
+        def new_sheet():
+            return Image.new("L", (W, 3072), 40)
+        sheet, x, y, maxh = new_sheet(), 0, 0, 0
+        idx = 0
+        for name in tiles_png:
+            p = os.path.join(args.out, name)
+            im = Image.open(p)
+            if im.mode != "L":
+                im = im.convert("L")
+            if x + im.width > W:
+                x, y, maxh = 0, y + maxh + 4, 0
+            if y + im.height > 3072:
+                sheet.save(os.path.join(args.out, "montage_%02d.png" % idx))
+                idx += 1
+                sheet, x, y, maxh = new_sheet(), 0, 0, 0
+            sheet.paste(im, (x, y))
+            x += im.width + 2
+            maxh = max(maxh, im.height)
+        sheet.save(os.path.join(args.out, "montage_%02d.png" % idx))
+    print("wrote %d PNGs + index.tsv in %s" % (len(pngs), args.out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
