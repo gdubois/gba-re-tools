@@ -1,0 +1,109 @@
+# Translation rules — binding in every repo that consumes this package
+
+Adopted 2026-11-27 by user ruling (hikaru `docs/decisions.md` 32, hikaru2 `docs/decisions.md` 20).
+These rules bind translators and reviewers across all games in the family. The per-game dictionary
+(section 3) resolves the concrete words and names; where a rule and the dictionary disagree, the
+dictionary wins for that string, and the controller amends one file, not the other.
+
+## 1. Names that do not fit — the length ladder
+
+When a rendering slot cannot hold a full name, go down the ladder and stop at the first rung that fits:
+
+1. the full name;
+2. the **given name (first name) only**;
+3. as many leading letters of the first name as fit, **marked with a final period** (`Sumikoro.`).
+
+Measured in **rendered cells/pixels, not characters or bytes** - count what the target font/plate
+actually draws (SJIS double-width cells, half-width kana, proportional house caps all differ).
+The rung chosen is recorded next to the string (dictionary `max` column or the stage note), so a
+later pass with a wider box can undo it. A period is an abbreviation marker, never decoration:
+names at rung 1 or 2 get no period.
+
+(For the Hikaru repos this supersedes the older "full names everywhere, redraw wider" glossary
+line: redrawing the box stays the preferred fix when it is cheap, but the ladder is the approved
+fallback, not a flagged last resort.)
+
+## 2. Name order
+
+Western order everywhere: **given name then family name** (`Hikaru Shindou`, not `Shindou Hikaru`).
+This supersedes the Japanese-order rulings of game 1's v0.3 for everything translated from here on;
+strings already shipped under the old order are corrected on the next pass that touches them.
+Honorific-attached forms follow the same order: `Hikaru-san`, never `Shindou-san` for the same
+character unless the source deliberately uses the family name.
+
+## 3. One dictionary per game — `DICTIONARY.md`
+
+Every game repo keeps one dictionary file — in a new repo it is named `DICTIONARY.md`; in the two
+Hikaru repos the existing `glossary.md` fills that role (its path is referenced by AGENTS, the
+style brief and code comments, so it does not get renamed). Rules:
+
+- individual words, word groups and names translate **always the same way** - the dictionary row
+  is the single source of truth, and the reviewer checks copy against it letter-for-letter;
+- each row carries the JP form, the EN form, an optional `max` (the width budget that produced
+  section 1's rung), and an `Avoid` list of rejected forms;
+- translators propose rows; only the controller edits the file;
+- the near-miss class of bug ("Bran" for "Plan") is what the dictionary lint/review pass exists to
+  catch: shipped copy is checked against the dictionary strings, not against memory.
+
+## 4. Which name form to use
+
+- keep the romanised Japanese name when it is itself the name (`Hikaru`, `Sai`, `Shindou`);
+- use the **Western form when the Japanese is an adaptation of a Western name** -
+  `Gabriel`, not `Gaburieru`;
+- use the settled English name for real-world figures and known gods/entities (`Zeus`, `Chimera`).
+
+Open question flagged 2026-11-27 (not ruled): East-Asian mythological entities with several English
+renderings. Shipped art in both games already carries romanisations (`GENBU SET`, `SEIRYU SET` -
+the four guardian creatures). Proposed default: keep the romanisation for these unless the source
+context quotes a Western name; Genbu has no single settled English form ("Black Tortoise" vs
+"Dark Warrior"), so a rename would trade a settled patch string for a contested one. Awaiting the
+user's call.
+
+## 5. Official releases outrank invented translations
+
+If any entry in the series had a Western release, its official forms are law: character names,
+item/spell/action names, place names. For the Hikaru games the official English manga/anime
+(VIZ) romanisations are the reference, already inherited through game 1's v0.3 patch
+(`Shindou Hikaru`, `Sai`, ...). An official form overrides this file's other rules for that string.
+
+## 6. Settled domain vocabulary
+
+If the game's domain has an established English vocabulary, use it: Go terms (`atari`, `komi`,
+`dame`, `seki`, `ko`, `joseki`, `sente/gote` as the English Go literature uses them), chess terms,
+sports scoring conventions, etc. Dictionary rows for domain terms cite the authority; jargon the
+target audience does not know gets a plain-English rendering instead (ruling 15 in hikaru2:
+`SENI` rejected for `COLOR`) - the dictionary records which one and why.
+
+## 7. Honorifics
+
+Keep the Japanese honorifics where the source uses them (`-san`, `-kun`, `-sensei`, `-sama`,
+`-chan`). They carry relationship information English has no cheap equivalent for. Order:
+attached to the name form section 2 selects (`Hikaru-kun`).
+
+## 8. Typos
+
+Fix source typos (a mis-spelled kana name, a doubled particle) and never carry a typo of our own
+into a stage - but a source **pun or wordplay is not a typo**: it gets a translation that keeps
+the joke (project default), or a translator note when it cannot survive.
+
+## 9. Typography inside the machine's limits (suggested, not yet ruled)
+
+Proposed additions for the user to confirm:
+
+- punctuation map: full-width forms become ASCII (`「」` -> `"..."`, `『』` -> `'...'`,
+  `・・・` -> `...`, `！？` -> `!?`); the engine's line-break/`{wait}` control codes stay;
+- the drawing font's repertoire is a hard limit: no glyph the engine font lacks (both games' house
+  caps lack the apostrophe - rephrase rather than fake-glyph it);
+- numerals: Arabic digits and thousands separators; counters follow the domain convention
+  (`W 3 - L 1`, ruling 16's `W / L / D`);
+- case policy: buttons/labels/plates use the shipped Title Case of the house fonts, dialogue prose
+  uses sentence case;
+- legal/copyright blocks are per-game rulings, not style choices (both Hikaru games ruled them
+  Japanese as shipped - hikaru2 ruling 19).
+
+## Priority when rules collide
+
+official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8) >
+style defaults. The engine stays the first answer to "it does not fit" for **meaning** - a box
+that only holds an abbreviation rung may deserve widening instead; rung choice is recorded (1) so
+the engine can undo it.

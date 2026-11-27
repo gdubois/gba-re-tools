@@ -14,6 +14,9 @@ container families, uncompressed Shift_JIS pools, 4-byte pointer tables, LZ77). 
 knowledge, not by file sympathy: **every address, atlas record, route and screen table belongs to a game
 repo; every way of finding one belongs here.**
 
+Translation copy rules live in [`TRANSLATION-RULES.md`](TRANSLATION-RULES.md) at this package's root -
+binding in both game repos; the per-game dictionary stays with each game.
+
 ## The tools (38, measured 2026-11-27)
 
 Every module's docstring is its interface: exact call/CLI form, input grammars, output shape, error
