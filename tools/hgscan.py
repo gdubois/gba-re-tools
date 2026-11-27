@@ -133,20 +133,30 @@ def hg_containers(rom):
     return out
 
 
-def write_png(path, tiles, bpp):
+def read_pal(path):
+    """first 16 RGB555 u16s of a PAL RAM dump -> 16 (r,g,b) 8-bit triples."""
+    d = open(path, "rb").read(32)
+    return [((c & 31) * 8, (c >> 5 & 31) * 8, (c >> 10 & 31) * 8)
+            for c in struct.unpack_from("<16H", d)]
+
+
+def write_png(path, tiles, bpp, pal=None):
     from PIL import Image
     per = 8 if bpp == 8 else 64
     n = len(tiles)
     cols = min(128, max(1, 1024 // 8))
     rows = (n + cols - 1) // cols
-    img = Image.new("L", (cols * 8, rows * 8), 0)
+    if pal and bpp == 4:
+        img = Image.new("RGB", (cols * 8, rows * 8))
+    else:
+        img = Image.new("L", (cols * 8, rows * 8), 0)
     px = img.load()
     for i, t in enumerate(tiles):
         x, y = (i % cols) * 8, (i // cols) * 8
         for yy in range(8):
             for xx in range(8):
                 v = t[yy * 8 + xx] if len(t) > yy * 8 + xx else 0
-                px[x + xx, y + yy] = v * 16 if bpp == 4 else v
+                px[x + xx, y + yy] = pal[v] if pal and bpp == 4 else (v * 16 if bpp == 4 else v)
     img.save(path)
 
 
@@ -158,12 +168,14 @@ def main():
     ap.add_argument("--hi", type=lambda x: int(x, 0), default=0)
     ap.add_argument("--minlen", type=int, default=64)
     ap.add_argument("--nomontage", action="store_true")
+    ap.add_argument("--pal", help="PAL RAM dump (u16 RGB555): recolour 4bpp renders")
     ap.add_argument("--raw", action="append", default=[],
                     help="OFF:LEN[:BPP] raw tile window, no container header")
     args = ap.parse_args()
     rom = open(args.rom, "rb").read()
     hi = args.hi or len(rom)
     os.makedirs(args.out, exist_ok=True)
+    pal = read_pal(args.pal) if args.pal else None
     rows, pngs = [], []
 
     cont = hg_containers(rom)
@@ -176,7 +188,7 @@ def main():
             pay = rom[off + 16:off + 16 + cnt * 64]
             tiles = tiles_8bpp(pay) if bpp == 8 else tiles_chunky4(pay)
             name = "hg04_%06X.png" % off
-            write_png(os.path.join(args.out, name), tiles, bpp)
+            write_png(os.path.join(args.out, name), tiles, bpp, pal)
             rows.append((off, "hg04", cnt, bpp, cnt * 64, name, ""))
             pngs.append(name)
         elif t == 5:
@@ -194,7 +206,7 @@ def main():
                 continue
             name = "hg05_%06X.png" % off
             rows.append((off, "hg05", len(pay) // 32, 4, len(pay), name, ""))
-            write_png(os.path.join(args.out, name), tiles_chunky4(pay), 4)
+            write_png(os.path.join(args.out, name), tiles_chunky4(pay), 4, pal)
         else:
             kind = {1: "hg01-map", 2: "hg02-map", 3: "hg03-pal"}[t]
             rows.append((off, kind, 0, 0, 0, "", "no pixels"))
@@ -205,7 +217,7 @@ def main():
         data = rom[o:o + ln]
         tiles = tiles_4bpp(data) if bpp == 4 else tiles_8bpp(data)
         name = "raw_%06X.png" % o
-        write_png(os.path.join(args.out, name), tiles, bpp)
+        write_png(os.path.join(args.out, name), tiles, bpp, pal)
         rows.append((o, "raw", len(tiles), bpp, len(data), name, "explicit window"))
         pngs.append(name)
     spans = []
@@ -256,7 +268,7 @@ def main():
                     kind = "lz4" if bpp == 4 else "lz8"
                     name = "%s_%06X.png" % (kind, off)
                     tiles = tiles_4bpp(data) if bpp == 4 else tiles_8bpp(data)
-                    write_png(os.path.join(args.out, name), tiles, bpp)
+                    write_png(os.path.join(args.out, name), tiles, bpp, pal)
                     rows.append((off, kind, len(tiles), bpp, len(data), name, ""))
                     pngs.append(name)
             skip_until = max(nxt, off + 4)
@@ -270,29 +282,27 @@ def main():
             fh.write("0x%06X\t%s\t%s\t%s\t%s\t%s\t%s\n" % r)
 
     if pngs and not args.nomontage:
-        from PIL import Image
-        tiles_png = sorted(pngs)
-        sheet, cur, cw, ch, maxh, x, y = None, [], 0, 0, 0, 0, 0
+        from PIL import Image, ImageDraw
         W = 2048
-        for i in range(0, len(tiles_png), 60):
-            pass
-        # simple sequential sheet: paste up to 60 PNGs per sheet
+        mode = "RGB" if pal else "L"
         def new_sheet():
-            return Image.new("L", (W, 3072), 40)
+            return Image.new(mode, (W, 3072), 40)
         sheet, x, y, maxh = new_sheet(), 0, 0, 0
+        dr = ImageDraw.Draw(sheet)
         idx = 0
-        for name in tiles_png:
-            p = os.path.join(args.out, name)
-            im = Image.open(p)
-            if im.mode != "L":
-                im = im.convert("L")
+        for name in sorted(pngs):
+            im = Image.open(os.path.join(args.out, name))
+            if im.mode != mode:
+                im = im.convert(mode)
             if x + im.width > W:
-                x, y, maxh = 0, y + maxh + 4, 0
-            if y + im.height > 3072:
+                x, y, maxh = 0, y + 11 + maxh + 4, 0
+            if y + 11 + im.height > 3072:
                 sheet.save(os.path.join(args.out, "montage_%02d.png" % idx))
                 idx += 1
                 sheet, x, y, maxh = new_sheet(), 0, 0, 0
-            sheet.paste(im, (x, y))
+                dr = ImageDraw.Draw(sheet)
+            dr.text((x, y), name.split(".")[0], fill=235)
+            sheet.paste(im, (x, y + 11))
             x += im.width + 2
             maxh = max(maxh, im.height)
         sheet.save(os.path.join(args.out, "montage_%02d.png" % idx))
