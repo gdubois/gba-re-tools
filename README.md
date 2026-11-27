@@ -14,7 +14,7 @@ container families, uncompressed Shift_JIS pools, 4-byte pointer tables, LZ77). 
 knowledge, not by file sympathy: **every address, atlas record, route and screen table belongs to a game
 repo; every way of finding one belongs here.**
 
-## The tools (26, measured 2026-11-26)
+## The tools (31, measured 2026-11-27)
 
 Every module's docstring is its interface: exact call/CLI form, input grammars, output shape, error
 modes, and its pin. "no test" below means no test crosses that interface today - the docstring says
@@ -34,6 +34,9 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `clean` | free disk in a published project | skill's release-day tool; neither harness calls it | no test |
 | `coupling` | measure the repo tool layer's game-binding | AGENTS probe line; regenerates the consumer seam inventories (see below) | no test - this README's seam table is its pin |
 | `dotfind` | yellow ring-cursor centres in setup shots | hikaru setup-screen walks | no test |
+| `dmawp` | single-step tracer for RAM writes watchpoints miss (DMA) | both repos call `tools/dmawp.py` (shim) | grammar pins here (`mgba_env` route/poke tests); tracer itself untested |
+| `freespace` | filler-byte caves / per-bank free bytes | both repos call `tools/freespace.py` (shim) | here `tools/tests/test_freespace.py` |
+| `gbagfx` | GBA tile/plane decode + LZ decompress CLI (`lz`, `4bpp`, `pal`) | both repos call `tools/gbagfx.py` (shim); `vramtilewatch` | here `tools/tests/test_gbagfx.py` (ported with the tool 2026-11-27) |
 | `gfx_font` | house caps tables (5x7 down to 3 px) | 11 hikaru + 7 hikaru2 label painters | here `tools/tests/test_gfx_font.py`; hikaru `test_gfx_panel.py`/`test_gfx_tabs.py`; hikaru2 `test_plate_core.py` |
 | `gfx_inklines` | ink rows/width/centre of dialog text | passes 61/63 centring (docs) | no test |
 | `gfxpatch` | stage applier (`offset old new` TSV, drift-fail) | every shipped `patches/gfx_*.tsv`; `plate_core.write_stage` emits the grammar | `tests/test_gfxpatch.py` both repos (incl. every shipped stage) |
@@ -41,13 +44,15 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `grid` | coordinate-grid overlay on a shot | label-box read-offs (docs) | no test |
 | `hg03` | HG type-03 palette containers; its `scan()` is the package's one HG-header predicate | `hgmap.py`, `hg03_trace.py` in both repos; `blobs.py` + `hg03_sheet.py` here | here `tools/tests/test_hg03.py` (fabricated headers, every filter edge, one real-ROM smoke row) |
 | `hg03_sheet` | contact sheet of HG 4bpp containers | recon (pass 11 rank banner) | no test (render path); its header filter is `hg03.scan`'s, pinned there |
-| `mgba_env` | the boot seam + the poke grammar | 11 hikaru + 15 hikaru2 repo tools (section below) | here `tools/tests/test_mgba_env.py` (10 tests) |
+| `mgba_env` | the boot seam + the poke and route grammars | 11 hikaru + 15 hikaru2 repo tools (section below) | here `tools/tests/test_mgba_env.py` (13 tests) |
 | `plate_core` | plate-repaint core: typeset/ink/validation/stage (joined pass 42, game 2's pass-37 core; its shipped-address test stays with the game) | hikaru2 `gfx_hg04plate gfx_hg05plate gfx_nameblob` | hikaru2 `test_plate_core.py` + `test_gfx_nameblob.py` + `test_gfx_hg05plate.py` |
 | `ramdiff` | diff two RAM dumps run-by-run | manual follow-up of `ramgrab.py` (both repos) | no test |
+| `ramwp` | mGBA write-watchpoint probe (real debugger + Python callbacks) | both repos call `tools/ramwp.py` (shim) | grammar pins here (`mgba_env` route/poke tests); the tracer itself untested |
 | `romdiff` | write-range gate + write-log checker | no harness caller today (the skill's gate tool) | here `tools/tests/test_romdiff.py` (`--selftest` + the CLI exit codes) |
 | `routetl` | route file -> frame timeline | route frame read-offs (hikaru pass 38) | no test |
 | `ss_png2raw` | mGBA >= 0.11 PNG state -> raw v7 | `ss_obj.py` both repos | here `tools/tests/test_ss_png2raw.py` |
 | `sweep2tsv` | mgba_sweep/sentinel log -> atlasmap TSV | `mgba_sweep`/`sentinel` pipes, feeds `gfx_labelbands` | `tests/test_sweep2tsv.py` both repos |
+| `tbl` | thingy-style table codec (control codes, hex escapes, byte-exact roundtrip) | both repos import it (shim) for text extraction | here `tools/tests/test_tbl.py` |
 | `tilefind` | VRAM tile runs back into the ROM | recon era | no test |
 | `vramsum` | vramfind rows -> ROM-range summary | hikaru2 AGENTS probe line | no test |
 

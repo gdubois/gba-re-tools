@@ -84,3 +84,28 @@ def test_no_empty_marker_is_left_in_the_session():
     # a game repo skips its emulator tests on `"LD_PRELOAD" in os.environ`; this file's bare
     # import must not leave an empty marker that un-skips them in a process that preloaded nothing
     assert os.environ.get("LD_PRELOAD") != ""  # absent or a real path, never an empty marker
+
+
+def test_keys_maps_the_route_letters():
+    assert mgba_env.KEYS["a"] == "KEY_A" and mgba_env.KEYS["start"] == "KEY_START"
+    assert set(mgba_env.KEYS) == {"a", "b", "select", "start", "right", "left", "up", "down", "l", "r"}
+
+
+def test_plan_of_reads_the_route_grammar(tmp_path):
+    f = tmp_path / "r.txt"
+    f.write_text("# comment\n240 -\n2 a|b\n\n30 start\n", encoding="utf-8")
+    assert mgba_env.plan_of(str(f)) == [(240, "-"), (2, "a|b"), (30, "start")]
+
+
+def test_route_consumers_share_the_grammar(monkeypatch):
+    # ramwp and dmawp import KEYS/plan_of from here - one grammar, no local copies
+    if not os.path.exists(mgba_env.SHIM):
+        pytest.skip("needs the vendored mgba-build/mgba-shim.so")
+    monkeypatch.setenv("LD_PRELOAD", mgba_env.SHIM)  # marker: their boot seam must not re-exec pytest
+    import importlib
+    for mod in ("ramwp", "dmawp"):
+        try:
+            m = importlib.import_module(mod)
+        except Exception as e:  # bindings need the vendored build; skip when absent
+            pytest.skip(f"{mod}: {e}")
+        assert m.KEYS is mgba_env.KEYS and m.plan_of is mgba_env.plan_of

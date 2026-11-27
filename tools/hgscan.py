@@ -41,7 +41,18 @@ def tile_gba4(d):
 
 
 def tiles_4bpp(d):
+    """unused for containers: HG04/HG05 payloads are chunky (see tiles_chunky4);
+    this is for --raw windows and LZ77 tile output, which store planar HW tiles."""
     return [t for i in range(0, len(d) - TILE4 + 1, TILE4) for t in [tile_gba4(d[i:i + TILE4])]]
+
+
+def tiles_chunky4(d):
+    """chunky 4bpp (HG04 bpp=4 payloads: 2 px/byte, low nibble = even column -
+    same codec as the package's atlas_codec; planar decoding of these renders
+    vertical stripes, the failure pinned by an audit pass 2026-11-27)."""
+    return [[(d[y * 4 + x // 2] >> (0 if x % 2 == 0 else 4)) & 15
+             for y in range(8) for x in range(8)]
+            for i in range(0, len(d) - TILE4 + 1, TILE4)]
 
 
 def tiles_8bpp(d):
@@ -104,7 +115,7 @@ def hg_containers(rom):
                 try:
                     first_off, first_len = struct.unpack_from("<II", rom, off + 16)
                     ok = (first_len % 32 == 0 and 0 < first_len <= 0x100000
-                          and off + first_off < len(rom))
+                          and off + 16 + 8 * cnt + first_off + first_len <= len(rom))
                 except struct.error:
                     ok = False
                 _ = runlen
@@ -163,27 +174,27 @@ def main():
         if t == 4:
             cnt, bpp, _, _ = struct.unpack_from("<HHHI", rom, off + 4)
             pay = rom[off + 16:off + 16 + cnt * 64]
-            tiles = tiles_8bpp(pay) if bpp == 8 else tiles_4bpp(pay)
+            tiles = tiles_8bpp(pay) if bpp == 8 else tiles_chunky4(pay)
             name = "hg04_%06X.png" % off
             write_png(os.path.join(args.out, name), tiles, bpp)
             rows.append((off, "hg04", cnt, bpp, cnt * 64, name, ""))
             pngs.append(name)
         elif t == 5:
             cnt = struct.unpack_from("<H", rom, off + 4)[0]
+            base = off + 16 + 8 * cnt  # HG05 run offsets are relative to the run-table end
             tbl = rom[off + 16:off + 16 + 8 * cnt]
             pay, bad = b"", False
             for o, ln in struct.iter_unpack("<II", tbl):
-                if ln % 32 or o + ln > len(rom):
+                if ln % 32 or base + o + ln > len(rom):
                     bad = True
                     break
-                pay += rom[o:o + ln]
+                pay += rom[base + o:base + o + ln]
             if bad or not pay:
                 rows.append((off, "hg05-bad", cnt, 4, 0, "", "table inconsistent"))
                 continue
             name = "hg05_%06X.png" % off
-            write_png(os.path.join(args.out, name), tiles_4bpp(pay), 4)
             rows.append((off, "hg05", len(pay) // 32, 4, len(pay), name, ""))
-            pngs.append(name)
+            write_png(os.path.join(args.out, name), tiles_chunky4(pay), 4)
         else:
             kind = {1: "hg01-map", 2: "hg02-map", 3: "hg03-pal"}[t]
             rows.append((off, kind, 0, 0, 0, "", "no pixels"))
@@ -206,8 +217,9 @@ def main():
         elif t == 5:
             cnt = struct.unpack_from("<H", rom, off + 4)[0]
             end = off + 16 + 8 * cnt
+            base = off + 16 + 8 * cnt
             for o, ln in struct.iter_unpack("<II", rom[off + 16:off + 16 + 8 * cnt]):
-                end = max(end, o + ln)
+                end = max(end, base + o + ln)
         spans.append((off, end))
     spans.sort()
     merged = []

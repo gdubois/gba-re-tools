@@ -3,7 +3,8 @@
 
 `import mgba_env` (or `ensure_env()`) above the first `capstone`/`mgba` import: it puts the vendored
 build on `sys.path` and re-execs once with the shim preloaded. `parse_pokes`/`poke` are the
-`--poke` grammar and the EWRAM/IWRAM writer every probe shares.
+`--poke` grammar and the EWRAM/IWRAM writer every probe shares; `KEYS`/`plan_of` are the one route
+grammar (the repos' `tools/routes/*.txt`), shared by mgba_run and every route-driven probe.
 
 libmgba in the game repo's tools/mgba-build is built without PNG, so it drops the eReader symbols;
 without tools/mgba-build/mgba-shim.so preloaded, `import mgba` dies on
@@ -69,6 +70,26 @@ def poke(core, addr, val, width=4):
         mem, off = core.memory.wram, addr - 0x02000000
     for b in range(width):
         mem.u8[off + b] = val >> (8 * b) & 0xFF
+
+
+# Route grammar: the repos' tools/routes/*.txt files, consumed identically by
+# mgba_run, ramwp, dmawp and vramtilewatch - one line `<span> <keys>` per beat
+# (`-` idle, keys joined `|`, cumulative from f0, `#`/blank skipped).
+KEYS = {
+    "a": "KEY_A", "b": "KEY_B", "select": "KEY_SELECT", "start": "KEY_START",
+    "right": "KEY_RIGHT", "left": "KEY_LEFT", "up": "KEY_UP", "down": "KEY_DOWN",
+    "l": "KEY_L", "r": "KEY_R",
+}
+
+
+def plan_of(path):
+    """Route lines "<frames> <keys>" -> [(span, keys)]."""
+    out = []
+    for line in open(path):
+        parts = line.split()
+        if len(parts) >= 2 and not line.startswith("#"):
+            out.append((int(parts[0]), parts[1]))
+    return out
 
 
 ensure_env()  # the compat seam: both repos' `import mgba_env` preambles are this line's job

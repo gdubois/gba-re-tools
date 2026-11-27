@@ -17,9 +17,9 @@ def hg4(tiles64blocks):
 def hg5(runs):
     cnt = len(runs)
     head = b"HG\x05\x00" + struct.pack("<HHHHHH", cnt, 0x04CD, 0, sum(len(r) for r in runs), cnt, 0xCDCD)
-    base, tbl, acc = 16 + 8 * cnt, b"", 0
+    tbl, acc = b"", 0  # run offsets are relative to the run-data start (hg05.parse grammar)
     for run in runs:
-        tbl += struct.pack("<II", base + acc, len(run))
+        tbl += struct.pack("<II", acc, len(run))
         acc += len(run)
     return head + tbl + b"".join(runs)
 
