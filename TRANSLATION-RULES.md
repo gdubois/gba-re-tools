@@ -26,6 +26,9 @@ dictionary wins for that string, and the controller amends one file, not the oth
    field) - approved once, in the dictionary, then reused identically everywhere;
 3. as many leading letters as fit, **marked with a final period**.
 
+(The letter-truncation rung must follow rule 17: an intelligible abbreviation is the rung
+before bare truncation.)
+
 Measured in **rendered cells/pixels, not characters or bytes** - count what the target font/plate
 actually draws (SJIS double-width cells, half-width kana, proportional house caps all differ).
 The rung chosen is recorded next to the string (dictionary `max` column or the stage note), so a
@@ -171,8 +174,22 @@ Never mix: some flush-left beside some flush-right is a defect even when each it
 in isolation (the freeplay rules pills shipped left-hugging `9X9`/`5.5` beside right-hugging
 `NIGIRI`).
 
+## 17. When an abbreviation is unavoidable, make it meaningful (ruled 2026-11-28, user)
+
+When the fitting ladder reaches an abbreviated rendering, the abbreviation must be **as
+meaningful as possible**:
+
+- If the term has a **well-known standard abbreviation** (check online - e.g. `HP`, `MP`, `vs.`,
+  `NO.`), use that standard form, not an invented one.
+- Otherwise make the **most intelligible** short form, which may not be plain head-truncation:
+  prefer a real short word (`Time` over `Tim.`), keep the identifying part of the word, and
+  never ship a 3-4 letter fragment that reads as a typo next to real words (`Tmg.` beside
+  `Total` and `Comp.`).
+- The chosen abbreviation goes in the dictionary row like any other rendering (rule 3), so every
+  surface uses the same one.
+
 ## Priority when rules collide
-official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-16) >
+official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-17) >
 style defaults. The engine stays the first answer to "it does not fit" for **meaning** - a box
 that only holds an abbreviation rung may deserve widening instead; rung choice is recorded (1) so
 the engine can undo it.
