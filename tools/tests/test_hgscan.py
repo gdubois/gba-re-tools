@@ -45,7 +45,21 @@ def hg3(cols):
             + struct.pack("<%dH" % len(cols), *cols))
 
 
+def chunky4_reads_every_tile():
+    """The 4bpp decode must advance through the payload. The inner read once ignored its tile
+    index, so EVERY 4bpp record of a dump rendered as its first tile repeated - what an audit
+    pass read as '4bpp art does not render' (2026-11-27). atlas_codec is the reference codec."""
+    sys.path.insert(0, os.path.join(HERE, ".."))
+    from hgscan import tiles_chunky4
+    from atlas_codec import enc
+    got = tiles_chunky4(enc([[1] * 8] * 8) + enc([[15] * 8] * 8) + enc([[3] * 8] * 8))
+    assert len(got) == 3, len(got)
+    assert [t[0] for t in got] == [1, 15, 3], [t[:4] for t in got]
+    assert got[1] == [15] * 64, got[1][:16]
+
+
 def main():
+    chunky4_reads_every_tile()
     import tempfile
     a4 = hg4(bytes(range(64 * 2)))          # 2 blocks, 4 planar tiles
     a5 = hg5([bytes(32), bytes(64)])

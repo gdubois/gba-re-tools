@@ -62,7 +62,7 @@ def tiles_chunky4(d):
     """chunky 4bpp (HG04 bpp=4 payloads: 2 px/byte, low nibble = even column -
     same codec as the package's atlas_codec; planar decoding of these renders
     vertical stripes, the failure pinned by an audit pass 2026-11-27)."""
-    return [[(d[y * 4 + x // 2] >> (0 if x % 2 == 0 else 4)) & 15
+    return [[(d[i + y * 4 + x // 2] >> (0 if x % 2 == 0 else 4)) & 15
              for y in range(8) for x in range(8)]
             for i in range(0, len(d) - TILE4 + 1, TILE4)]
 
