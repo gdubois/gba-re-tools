@@ -51,7 +51,7 @@ def credit(masks: np.ndarray, nblocks: int):
     return out
 
 
-def main():
+def main(argv=None):  # wrappers pass argv: the mgba_env re-exec keeps sys.argv intact
     ap = argparse.ArgumentParser()
     ap.add_argument("rom")
     ap.add_argument("lo")
@@ -60,7 +60,7 @@ def main():
     ap.add_argument("--shot", type=int, default=5300)
     ap.add_argument("--name", default="am", help="scratch id (probes + shots under tmp)")
     ap.add_argument("--tsv", help="write the map here")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     import probeboot
 
