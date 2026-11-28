@@ -29,6 +29,7 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `atlas_codec` | chunky 4bpp codec for message-box atlases | 9 hikaru2 + 4 hikaru tools (`gfx_hg04plate gfx_hg05plate gfx_atlas_text hgmap hgbank …`) | `tests/test_atlas_codec.py` in **both** repos (round-trip on shipped tiles + emulator shots); hikaru `test_gfx_link.py` |
 | `atlasgrid` | exact 8x8 cell origins from atlasmap sweep boxes | feeds `gfx_labelbands --tiles-map` (manual chain, both repos) | no test |
 | `atlas_clone` | clone cost of one HG04/05 record: size, absolute-pointer sites, fitting caves | plan step before a gfx build stage (both repos) | here `tools/tests/test_atlas_clone.py` |
+| `atlasmap` | boot-probe tile->screen mapping of a 32B window (7 probes per 122 windows, mGBA seam, seconds) | both repos' `tools/atlasmap.py` (shims since pass 73) | `tests/test_bootprobes.py` here (credit math); boot half live-proofed on hikaru's options band |
 | `band` | read the name-entry marquee from mgba_snap snapshots | ad hoc (name-entry passes) | no test |
 | `blobs` | which HG03 palette banks a screen loaded | hikaru2 AGENTS probe line (`blobs.py p.bin ROM`) | here `tools/tests/test_hg03.py` (its `scan` filters asserted) |
 | `blockcopy` | copy ROM ranges into a scratch copy (mutation proof) | ad hoc probes | no test |
@@ -44,7 +45,7 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `gbagfx` | GBA tile/plane decode + LZ decompress CLI (`lz`, `4bpp`, `pal`) | both repos call `tools/gbagfx.py` (shim); `vramtilewatch` | here `tools/tests/test_gbagfx.py` (ported with the tool 2026-11-27) |
 | `gfx_font` | house caps tables (5x7 down to 3 px) | 11 hikaru + 7 hikaru2 label painters | here `tools/tests/test_gfx_font.py`; hikaru `test_gfx_panel.py`/`test_gfx_tabs.py`; hikaru2 `test_plate_core.py` |
 | `gfx_inklines` | ink rows/width/centre of dialog text | passes 61/63 centring (docs) | no test |
-| `gfxpatch` | stage applier (`offset old new` TSV, drift-fail) | every shipped `patches/gfx_*.tsv`; `plate_core.write_stage` emits the grammar | `tests/test_gfxpatch.py` both repos (incl. every shipped stage) |
+| `gfxpatch` | stage applier (`offset old new` TSV, drift-fail) + `merge` (override-wins, old columns rebased on the base ROM) | every shipped `patches/gfx_*.tsv`; `plate_core.write_stage` emits the grammar; the pass-72 band merge | `tests/test_gfxpatch.py` both repos (incl. every shipped stage) + `tests/test_gfxpatch_merge.py` here |
 | `glyphhunt` | bright components + screen-tile boxes | recon era | no test |
 | `grid` | coordinate-grid overlay on a shot | label-box read-offs (docs) | no test |
 | `hg03` | HG type-03 palette containers; its `scan()` is the package's one HG-header predicate | `hgmap.py`, `hg03_trace.py` in both repos; `blobs.py` + `hg03_sheet.py` here | here `tools/tests/test_hg03.py` (fabricated headers, every filter edge, one real-ROM smoke row) |
@@ -52,18 +53,21 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `hgscan` | HG container inventory + per-record PNG + montage; `--pal PALBIN` or `--pal-bank N\|auto` recolours 4bpp (banks are the ROM's own HG03 payloads; `auto` picks each record's most separated bank), montages carry burned-in record offsets | recon/graphics survey (both repos); hikaru2's 4bpp re-render adjudication | here `tools/tests/test_hgscan.py` |
 | `mgba_env` | the boot seam + the poke and route grammars | 11 hikaru + 15 hikaru2 repo tools (section below) | here `tools/tests/test_mgba_env.py` (13 tests) |
 | `plate_core` | plate-repaint core: typeset/ink/validation/stage (joined pass 42, game 2's pass-37 core; its shipped-address test stays with the game) | hikaru2 `gfx_hg04plate gfx_hg05plate gfx_nameblob` | hikaru2 `test_plate_core.py` + `test_gfx_nameblob.py` + `test_gfx_hg05plate.py` |
+| `probeboot` | one cold mGBA boot behind a route, as a PIL shot (the package probes' shared runner) | `atlasmap`/`zerowindow` here | boot half lives with its callers; math pinned in `test_bootprobes.py` |
 | `ramdiff` | diff two RAM dumps run-by-run | manual follow-up of `ramgrab.py` (both repos) | no test |
 | `ptrrefs` | which u32 fields point at a ROM offset (THUMB bit optional) | every text/graphics move before it is made | here `tools/tests/test_ptrrefs.py` |
 | `ramwp` | mGBA write-watchpoint probe (real debugger + Python callbacks) | both repos call `tools/ramwp.py` (shim) | grammar pins here (`mgba_env` route/poke tests); the tracer itself untested |
 | `romdiff` | write-range gate + write-log checker | no harness caller today (the skill's gate tool) | here `tools/tests/test_romdiff.py` (`--selftest` + the CLI exit codes) |
 | `routetl` | route file -> frame timeline | route frame read-offs (hikaru pass 38) | no test |
 | `screenprobe` | one-call screen attribution: raw / LZ / HG04 / HG05 blocks + HG03 palettes + runtime-only count | replaces the vramfind+lzmatch+vramsum+blobs chain on AGENTS' probe line | here `tools/tests/test_screenprobe.py` |
+| `shotpair` | JP/EN zoom-pair stacks for adjudicating a DIFF row | both repos' `qa_shots.py` (writes `<row>_pair.png` on any DIFF) | here `tools/tests/test_shotpair.py` |
 | `ss_png2raw` | mGBA >= 0.11 PNG state -> raw v7 | `ss_obj.py` both repos | here `tools/tests/test_ss_png2raw.py` |
 | `sweep2tsv` | mgba_sweep/sentinel log -> atlasmap TSV | `mgba_sweep`/`sentinel` pipes, feeds `gfx_labelbands` | `tests/test_sweep2tsv.py` both repos |
 | `tbl` | thingy-style table codec (control codes, hex escapes, byte-exact roundtrip) | both repos import it (shim) for text extraction | here `tools/tests/test_tbl.py` |
 | `tilefind` | VRAM tile runs back into the ROM | recon era | no test |
 | `tileocr` | OCR a tile-drawn screen: VRAM tiles byte-identical to a font atlas, index and table char | gfx/font passes (both repos) | here `tools/tests/test_tileocr.py` |
 | `vramsum` | vramfind rows -> ROM-range summary | hikaru2 AGENTS probe line | no test |
+| `zerowindow` | does this ROM window paint the screen at all: clean vs window-zeroed boot, per-band pixel diff | first move of any art pass (both repos) | `tests/test_bootprobes.py` here (diff report; live-proofed on hikaru's options band) |
 
 Untested candidates for a future pass (flagged, not covered here): the `hg03_sheet` render path, the
 `sweep-chain coupling grammar`, and the tools above still marked "no test". Pass 45 closed `hg03`

@@ -51,3 +51,22 @@ def test_lz77_blocks_scan_finds_and_sizes_synthetics():
     assert [off for off, _ in found] == [8, 26], found
     assert all(n == 6 and gbagfx.lz77_decode(rom, off) == b"ABCABC"
                for off, n in found)
+
+
+def test_palette_expansion_is_the_emulator_replicate_not_the_division():
+    # mGBA/Mesen expand 5-bit with the top-bit replicate; `v*255//31` drifts by 1 and
+    # made a tile-vs-screenshot pin match 0 of 113 tiles (pass 72).
+    assert gbagfx.expand5(9) == 74, "the (74,231,206) teal of the options band"
+    assert gbagfx.expand5(0) == 0 and gbagfx.expand5(31) == 255
+    for v5 in range(32):
+        assert gbagfx.shot5((gbagfx.expand5(v5),)) == (v5,), v5
+    import struct
+    p = b"".join(struct.pack("<H", 0x7FFF) for _ in range(512))
+    import tempfile, os
+    with tempfile.NamedTemporaryFile(delete=False) as f:
+        f.write(p)
+        name = f.name
+    try:
+        assert gbagfx.read_pal(name)[0] == (255, 255, 255)
+    finally:
+        os.unlink(name)

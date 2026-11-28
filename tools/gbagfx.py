@@ -142,6 +142,18 @@ def read_png(path):
     return w, h, bytes(out), pal
 
 
+def expand5(v5):
+    """5-bit channel -> the 8-bit value mGBA/Mesen put in screenshots (top-bit replicate).
+    `v5 * 255 // 31` is off-by-one on most values: never compare an expanded palette
+    against screenshot pixels; bring the screenshot down with shot5() and compare 5-bit."""
+    return (v5 << 3) | (v5 >> 2)
+
+
+def shot5(rgb8):
+    """8-bit screenshot colour -> the ROM's 5-bit colour (inverse of the replicate)."""
+    return tuple(c >> 3 for c in rgb8)
+
+
 def read_pal(path):
     """BGR555 dump -> 512 (r,g,b)."""
     d = open(path, "rb").read()
@@ -149,7 +161,7 @@ def read_pal(path):
     for i in range(0, len(d), 2):
         c = struct.unpack_from("<H", d, i)[0]
         r, g, b = c & 31, (c >> 5) & 31, (c >> 10) & 31
-        out.append((r * 255 // 31, g * 255 // 31, b * 255 // 31))
+        out.append((expand5(r), expand5(g), expand5(b)))
     return out
 
 
