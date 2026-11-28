@@ -49,7 +49,7 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `grid` | coordinate-grid overlay on a shot | label-box read-offs (docs) | no test |
 | `hg03` | HG type-03 palette containers; its `scan()` is the package's one HG-header predicate | `hgmap.py`, `hg03_trace.py` in both repos; `blobs.py` + `hg03_sheet.py` here | here `tools/tests/test_hg03.py` (fabricated headers, every filter edge, one real-ROM smoke row) |
 | `hg03_sheet` | contact sheet of HG 4bpp containers | recon (pass 11 rank banner) | no test (render path); its header filter is `hg03.scan`'s, pinned there |
-| `hgscan` | HG container inventory + per-record PNG + montage; `--pal` recolours 4bpp, montages carry burned-in record offsets | recon/graphics survey (both repos) | here `tools/tests/test_hgscan.py` |
+| `hgscan` | HG container inventory + per-record PNG + montage; `--pal PALBIN` or `--pal-bank N\|auto` recolours 4bpp (banks are the ROM's own HG03 payloads; `auto` picks each record's most separated bank), montages carry burned-in record offsets | recon/graphics survey (both repos); hikaru2's 4bpp re-render adjudication | here `tools/tests/test_hgscan.py` |
 | `mgba_env` | the boot seam + the poke and route grammars | 11 hikaru + 15 hikaru2 repo tools (section below) | here `tools/tests/test_mgba_env.py` (13 tests) |
 | `plate_core` | plate-repaint core: typeset/ink/validation/stage (joined pass 42, game 2's pass-37 core; its shipped-address test stays with the game) | hikaru2 `gfx_hg04plate gfx_hg05plate gfx_nameblob` | hikaru2 `test_plate_core.py` + `test_gfx_nameblob.py` + `test_gfx_hg05plate.py` |
 | `ramdiff` | diff two RAM dumps run-by-run | manual follow-up of `ramgrab.py` (both repos) | no test |

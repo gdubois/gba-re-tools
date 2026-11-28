@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Pins for hgscan.py: container grammar accept/reject and PNG output."""
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -38,13 +39,22 @@ def tile(idx):
     return bytes([idx]) * 32  # chunky-ish but planar: idx pattern, fine for counting
 
 
+def hg3(cols):
+    """type-03 palette container: header, zero tail, then the u16 colours (h = colour count)."""
+    return (b"HG\x03\x00" + struct.pack("<HH", 1, len(cols)) + b"\x00" * 8
+            + struct.pack("<%dH" % len(cols), *cols))
+
+
 def main():
     import tempfile
     a4 = hg4(bytes(range(64 * 2)))          # 2 blocks, 4 planar tiles
     a5 = hg5([bytes(32), bytes(64)])
     alz = lz4(bytes(64))
     bad = b"HG\x04\x00" + struct.pack("<HHHI", 5, 7, 0, 999)
-    rom = b"\x00" * 16 + a4 + a5 + alz + bad + b"\x00" * 64
+    # one HG03 container = three 16-colour banks: two with zero contrast, one ramp
+    p3 = hg3([0x7FFF] * 16 + [0x2104] * 16 + [(2 * i << 10) | (2 * i << 5) | (2 * i)
+                                              for i in range(16)])
+    rom = b"\x00" * 16 + a4 + a5 + alz + bad + b"\x00" * 64 + p3
     o4, o5, ol, ob = 16, 16 + len(a4), 16 + len(a4) + len(a5), 16 + len(a4) + len(a5) + len(alz)
     with tempfile.TemporaryDirectory() as td:
         rp = os.path.join(td, "rom.gba")
@@ -83,6 +93,32 @@ def main():
                            capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
         assert Image.open(sheet).mode == "L", "no --pal keeps the grey sheet"
+        # --pal-bank N recolours 4bpp from the ROM's own HG03 pools; 'auto' picks per record
+        # the bank that keeps that record's own indices most separated (bank 0 here is flat
+        # white, so a legible render can only come from the ramp).
+        png = os.path.join(out, "hg04_%06X.png" % o4)
+        r = subprocess.run([sys.executable, "-X", "utf8", TOOL, rp, "--out", out,
+                            "--nomontage", "--pal-bank", "0"], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        assert Image.open(png).getpixel((0, 0)) == (248, 248, 248), "bank 0 = the flat white one"
+        r = subprocess.run([sys.executable, "-X", "utf8", TOOL, rp, "--out", out,
+                            "--pal-bank", "auto"], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        img = Image.open(png)
+        assert img.mode == "RGB", "a bank pick recolours, it does not grey-scale"
+        assert (img.getpixel((0, 0)), img.getpixel((2, 0))) == ((0, 0, 0), (16, 16, 16)), \
+            "auto must land on the ramp bank: index 0 black, index 1 one step up"
+        assert Image.open(os.path.join(out, "montage_00.png")).mode == "RGB"
+        # every index row that carries a PNG must also reach the montage list: a4ff287
+        # dropped the hg05 append and the sheets lost 1,333 of 1,615 records silently
+        rows = [ln.split("\t") for ln in open(os.path.join(out, "index.tsv"))][1:]
+        n_png = sum(1 for row in rows if len(row) > 5 and row[5])
+        assert any(row[5].startswith("hg05_") for row in rows), rows
+        m = re.search(r"wrote (\d+) PNGs", r.stdout)
+        assert m and int(m.group(1)) == n_png, (r.stdout, n_png)
+        r = subprocess.run([sys.executable, "-X", "utf8", TOOL, rp, "--out", out,
+                            "--nomontage", "--pal-bank", "7"], capture_output=True, text=True)
+        assert r.returncode != 0 and "3 banks" in r.stderr, r.stderr
     print("ok")
 
 
