@@ -158,14 +158,16 @@ them (not merely defaulting away - the kana modes must be unreachable). The Lati
 the only mode. A name typed on the Latin grid flows through the whole name chain (list, plate,
 records) in Latin.
 
-## 16. Vertical menus: every item aligned, or every item centered (ruled 2026-11-28, user)
+## 16. Vertical menus: aligned as a column, else text centered in each pill (ruled 2026-11-28, user)
 
 On a screen with a vertical menu (rows of buttons/pills/items), redrawn English must place the
-items **consistently**: either every item aligned to the same edge of its button, or every item
-centered in its button. A mix - some flush-left, some flush-right - is a defect even when each
-individual item looked fine in isolation (the freeplay rules pills shipped left-hugging
-`9X9`/`5.5` beside right-hugging `NIGIRI`). Which of the two is more appealing is the
-implementer's call per screen; centering is the default when item widths vary a lot.
+item text **consistently** - never a mix of flush-left and flush-right. The choice follows the
+buttons themselves: if the buttons form an aligned column (equal width, one edge), align the
+text to that shared edge; if they are staggered or of mixed width (like the freeplay game-mode
+pills - `MANUAL` upper-left, `AUTO-HANDICAP` lower-right), **center** each label within its own
+pill, as the Japanese original does. A mixed placement is a defect even when each item looked
+fine alone: the freeplay rules pills shipped left-hugging `9X9`/`5.5` beside right-hugging
+`NIGIRI`.
 
 ## Priority when rules collide
 official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-16) >
