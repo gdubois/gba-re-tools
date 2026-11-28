@@ -30,6 +30,7 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `atlasgrid` | exact 8x8 cell origins from atlasmap sweep boxes | feeds `gfx_labelbands --tiles-map` (manual chain, both repos) | no test |
 | `atlas_clone` | clone cost of one HG04/05 record: size, absolute-pointer sites, fitting caves | plan step before a gfx build stage (both repos) | here `tools/tests/test_atlas_clone.py` |
 | `atlasmap` | boot-probe tile->screen mapping of a 32B window (7 probes per 122 windows, mGBA seam, seconds) | both repos' `tools/atlasmap.py` (shims since pass 73) | `tests/test_bootprobes.py` here (credit math); boot half live-proofed on hikaru's options band |
+| `atlashalf` | half-translated art detector: compares the JP and patched cart container by container (MIXED/SIZE/ONLY); MIXED names the blocks that never changed, `glyphish` flags glyph-sized ink among them, `--sheets DIR` renders those blocks for eyes | hikaru2's drawn-glyph hunt (pass 78) | here `tools/tests/test_atlashalf.py` (rows, block sizes, glyphish, CLI) |
 | `band` | read the name-entry marquee from mgba_snap snapshots | ad hoc (name-entry passes) | no test |
 | `blobs` | which HG03 palette banks a screen loaded | hikaru2 AGENTS probe line (`blobs.py p.bin ROM`) | here `tools/tests/test_hg03.py` (its `scan` filters asserted) |
 | `blockcopy` | copy ROM ranges into a scratch copy (mutation proof) | ad hoc probes | no test |
