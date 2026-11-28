@@ -60,7 +60,7 @@ def main(argv=None):  # wrappers pass argv: the mgba_env re-exec keeps sys.argv 
     ap.add_argument("--shot", type=int, default=5300)
     ap.add_argument("--name", default="am", help="scratch id (probes + shots under tmp)")
     ap.add_argument("--tsv", help="write the map here")
-    a = ap.parse_args(argv)
+    a = ap.parse_args(None if argv is None else argv[1:])
 
     import probeboot
 
