@@ -79,6 +79,10 @@ def _narrow(rows, keep):
 
 FONT4 = {c: _short(_narrow(g, 4), 6) for c, g in GLYPHS.items()}
 
+# The auto-narrowed W is N's single diagonal at 4 px (the battery's "REVIEN").
+# Crossing junctions low, the vertical mirror of FONT4's M.
+FONT4["W"] = ("#..#", "#..#", "#..#", "#.##", "##.#", "#..#")
+
 
 # The in-match tab cells give text 16 px, so caps are 3 px wide at pitch 4
 # (tools/gfx_tabs.py). Column-dropping looks wrong for N/U/R/S/V, so these are
