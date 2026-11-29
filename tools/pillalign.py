@@ -20,6 +20,13 @@ BOXES.tsv (tab-separated, optional `name` header):
   ink   hex RRGGBB of the text colour as drawn on this shot - the plate stage knows it.
   fuzz  optional colour distance, 0 = exact. Raise it for antialiased text.
 
+The rectangles are the whole job: derive them from the plate stage's own data (its VRAM write
+range plus the BG map position at that frame), never by eyeballing a shot - boxes ~3 px wide of
+the truth report OFF-CENTER on the untouched JP art too. Two guards when in doubt: run the same
+table on the JP shot (identical margins mean the patch moved nothing), and keep `menu` boxes off
+neighbouring dark art (bullets, underline strips) or the bands are not rows. The v-margins a
+`pill` row prints are reported for the eye; the verdict is the horizontal pair.
+
 Exit 0 all pass, 1 any violation, 2 bad table/args. `--tol` default 2 px: pixel fonts land
 within a pixel of exact, and 2 absorbs the odd half-pixel without hiding the left-hugging or
 right-hugging failures rule 16 exists to catch.
