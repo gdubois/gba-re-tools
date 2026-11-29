@@ -17,7 +17,7 @@ repo; every way of finding one belongs here.**
 Translation copy rules live in [`TRANSLATION-RULES.md`](TRANSLATION-RULES.md) at this package's root -
 binding in both game repos; the per-game dictionary stays with each game.
 
-## The tools (40, measured 2026-11-29)
+## The tools (41, measured 2026-11-29)
 
 Every module's docstring is its interface: exact call/CLI form, input grammars, output shape, error
 modes, and its pin. "no test" below means no test crosses that interface today - the docstring says
@@ -69,6 +69,7 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `tbl` | thingy-style table codec (control codes, hex escapes, byte-exact roundtrip) | both repos import it (shim) for text extraction | here `tools/tests/test_tbl.py` |
 | `tilefind` | VRAM tile runs back into the ROM | recon era | no test |
 | `tileocr` | OCR a tile-drawn screen: VRAM tiles byte-identical to a font atlas, index and table char | gfx/font passes (both repos) | here `tools/tests/test_tileocr.py` |
+| `kana_ink` | find kana/kanji glyph bitmaps by 8x8 shape: ROM byte range or battery PNG; map (templates + SJIS codes) written by the game repo | hikaru2 `tools/kanahunt.py` (kana leftover hunt) | here `tools/tests/test_kana_ink.py` |
 | `vramsum` | vramfind rows -> ROM-range summary | hikaru2 AGENTS probe line | no test |
 | `zerowindow` | does this ROM window paint the screen at all: clean vs window-zeroed boot, per-band pixel diff | first move of any art pass (both repos) | `tests/test_bootprobes.py` here (diff report; live-proofed on hikaru's options band) |
 
