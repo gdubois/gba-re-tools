@@ -64,7 +64,11 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `routetl` | route file -> frame timeline | route frame read-offs (hikaru pass 38) | no test |
 | `screenprobe` | one-call screen attribution: raw / LZ / HG04 / HG05 blocks + HG03 palettes + runtime-only count | replaces the vramfind+lzmatch+vramsum+blobs chain on AGENTS' probe line | here `tools/tests/test_screenprobe.py` |
 | `shotpair` | JP/EN zoom-pair stacks for adjudicating a DIFF row | both repos' `qa_shots.py` (writes `<row>_pair.png` on any DIFF) | here `tools/tests/test_shotpair.py` |
-| `ss_png2raw` | mGBA >= 0.11 PNG state -> raw v7 | `ss_obj.py` both repos | here `tools/tests/test_ss_png2raw.py` |
+| `ss_disp` | DISPCNT / BG control+scroll / WIN registers read off a savestate warp (ROM + STATE as arguments) | not called yet: both repos still run their own `tools/ss_disp.py` until the shim move | here `tools/tests/test_ss_disp.py` (IO offset table, u16 decode, report form, `--help` boots nothing) |
+| `ss_obj` | warp a state, dump `vramfull`/`oam`/`palette` + the shot at one frame, hand them to the game repo's `objmap.py --runs` | not called yet (as above; its repo copy also feeds `objmap.py`) | here `tools/tests/test_ss_obj.py` (region order, objmap argv, `--box`/`--rom-pool` plumbing); the OBJ decode is `objprobe`'s, pinned there |
+| `ss_png2raw` | mGBA >= 0.11 PNG state -> raw v7 | `ss_warp` here (unwraps in memory); `ss_obj.py` both repos | here `tools/tests/test_ss_png2raw.py` |
+| `ss_save` | save a raw state at one frame of a route and prove it reloads (QA warps into a mid-game screen) | not called yet: the repos' copy is `tools/mgba_state.py` | here `tools/tests/test_ss_save.py` (the reload verdict + exit code); boot half needs the vendored mGBA |
+| `ss_warp` | the savestate runner under them: boot ROM, warp a state (PNG unwrapped in memory), run N frames, return image + whole regions + the live core | `ss_disp`/`ss_obj`/`ss_save` here | here `tools/tests/test_ss_warp.py` (unwrap, whole-region reads - the bug in "Known bugs" below - state save); boot half lives with its callers |
 | `sweep2tsv` | mgba_sweep/sentinel log -> atlasmap TSV | `mgba_sweep`/`sentinel` pipes, feeds `gfx_labelbands` | `tests/test_sweep2tsv.py` both repos |
 | `tbl` | thingy-style table codec (control codes, hex escapes, byte-exact roundtrip) | both repos import it (shim) for text extraction | here `tools/tests/test_tbl.py` |
 | `tilefind` | VRAM tile runs back into the ROM | recon era | no test |
