@@ -17,7 +17,7 @@ repo; every way of finding one belongs here.**
 Translation copy rules live in [`TRANSLATION-RULES.md`](TRANSLATION-RULES.md) at this package's root -
 binding in both game repos; the per-game dictionary stays with each game.
 
-## The tools (38, measured 2026-11-27)
+## The tools (40, measured 2026-11-29)
 
 Every module's docstring is its interface: exact call/CLI form, input grammars, output shape, error
 modes, and its pin. "no test" below means no test crosses that interface today - the docstring says
@@ -53,11 +53,13 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `hg03_sheet` | contact sheet of HG 4bpp containers | recon (pass 11 rank banner) | no test (render path); its header filter is `hg03.scan`'s, pinned there |
 | `hgscan` | HG container inventory + per-record PNG + montage; `--pal PALBIN` or `--pal-bank N\|auto` recolours 4bpp (banks are the ROM's own HG03 payloads; `auto` picks each record's most separated bank), montages carry burned-in record offsets | recon/graphics survey (both repos); hikaru2's 4bpp re-render adjudication | here `tools/tests/test_hgscan.py` |
 | `mgba_env` | the boot seam + the poke and route grammars | 11 hikaru + 15 hikaru2 repo tools (section below) | here `tools/tests/test_mgba_env.py` (13 tests) |
+| `objprobe` | OAM entry dump from a 1024-byte OAM BIN: entries in a y/x range + each base tile's OBJ VRAM address | hikaru2 pass-81 OAM read-offs | here `tools/tests/test_objprobe.py` (y/x masks, half-open filter, `0x10000+(char&0x3FF)*32`) |
 | `plate_core` | plate-repaint core: typeset/ink/validation/stage (joined pass 42, game 2's pass-37 core; its shipped-address test stays with the game) | hikaru2 `gfx_hg04plate gfx_hg05plate gfx_nameblob` | hikaru2 `test_plate_core.py` + `test_gfx_nameblob.py` + `test_gfx_hg05plate.py` |
 | `probeboot` | one cold mGBA boot behind a route, as a PIL shot (the package probes' shared runner) | `atlasmap`/`zerowindow` here | boot half lives with its callers; math pinned in `test_bootprobes.py` |
 | `ramdiff` | diff two RAM dumps run-by-run | manual follow-up of `ramgrab.py` (both repos) | no test |
 | `ptrrefs` | which u32 fields point at a ROM offset (THUMB bit optional) | every text/graphics move before it is made | here `tools/tests/test_ptrrefs.py` |
 | `ramwp` | mGBA write-watchpoint probe (real debugger + Python callbacks) | both repos call `tools/ramwp.py` (shim) | grammar pins here (`mgba_env` route/poke tests); the tracer itself untested |
+| `rawtile` | render a VRAM window + palette bank as a PNG (8x8 tiles, bpp 4/8, `--paloff` picks the OBJ bank) | hikaru2 pass-81 OBJ art read-offs | here `tools/tests/test_rawtile.py` (4bpp packing, bpp8 stride, palette decode, offset window) |
 | `romdiff` | write-range gate + write-log checker | no harness caller today (the skill's gate tool) | here `tools/tests/test_romdiff.py` (`--selftest` + the CLI exit codes) |
 | `routetl` | route file -> frame timeline | route frame read-offs (hikaru pass 38) | no test |
 | `screenprobe` | one-call screen attribution: raw / LZ / HG04 / HG05 blocks + HG03 palettes + runtime-only count | replaces the vramfind+lzmatch+vramsum+blobs chain on AGENTS' probe line | here `tools/tests/test_screenprobe.py` |
