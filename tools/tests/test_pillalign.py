@@ -82,3 +82,11 @@ def test_cli_exit_codes(tmp_path):
     bad = shot(tmp_path, [(c, r) for c in range(8, 31) for r in range(4, 9)], 8, 8, 48, 16)
     r = subprocess.run([sys.executable, TOOL, bad, t], capture_output=True, text=True)
     assert r.returncode == 1 and "OFF-CENTER" in r.stdout
+
+
+def test_header_may_follow_a_comment_block(tmp_path):
+    # a real table carries its provenance as comment lines before the header
+    t = table(tmp_path, ["# freeplay_side.txt f6300; rects from gfx_matchlabels.py",
+                         "name\tkind\tx\ty\tw\th\ting",
+                         "rules\tpill\t8\t8\t48\t16\t000000"])
+    assert [r[0] for r in pillalign.parse_box_table(t)] == ["rules"]

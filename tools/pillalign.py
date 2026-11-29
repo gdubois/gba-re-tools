@@ -42,7 +42,7 @@ def parse_box_table(path):
         if not line.strip() or line.startswith("#"):
             continue
         c = line.split("\t")
-        if n == 1 and c[0].strip().lower() == "name":
+        if not rows and c[0].strip().lower() == "name":
             continue
         if len(c) not in (7, 8):
             sys.exit("2 bad box table: %s line %d has %d columns" % (path, n, len(c)))
