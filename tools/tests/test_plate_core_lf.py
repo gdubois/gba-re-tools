@@ -7,6 +7,12 @@ would ship a stage the gate rejects - the pass-100 gfx_nameentry_pills regressio
 Checked here: the output carries no CR, the written rows round-trip byte-for-byte through
 gfxpatch.rows (the same parser the build applies stages with), and the provenance header
 survives as the first line.
+
+The `_lf` aspect suffix in the file name is deliberate: pytest collects `tests/` and
+`tools/shared/tools/tests/` into one module namespace (prepend import mode), and game 2 carries a
+long-standing `tests/test_plate_core.py` (pass 37) - a same-basename file here aborts collection
+with an import-file-mismatch. Game 1 shares the testpaths layout, so package-side basenames stay
+unique repo-wide.
 """
 import os
 import sys
