@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 TOOL = os.path.join(HERE, "..", "ss_obj.py")
 import ss_obj  # noqa: E402
 
-DUMPS = {r: os.path.join("/out", r + ".bin") for r in ss_obj.DUMPS}
+DUMPS = {r: "/out/" + r + ".bin" for r in ss_obj.DUMPS}  # literal, not os.path.join: the argv pin is platform-neutral (Windows join would inject backslashes the expected list lacks)
 
 
 def test_the_dump_order_is_vram_oam_palette():
