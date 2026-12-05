@@ -191,7 +191,9 @@ def runs_from(orig: bytes, changed: dict[int, int]):
 def write_stage(path, header, rows):
     """gfxpatch stage grammar: `#` provenance lines, then
     `offset<TAB>old_hex<TAB>new_hex` rows."""
-    with open(path, "w", encoding="ascii") as f:
+    # newline="\n": stage TSVs are LF on every platform (test_stage_shape rejects a CR byte);
+    # the text-mode default would translate \n to CRLF when regenerated on Windows.
+    with open(path, "w", encoding="ascii", newline="\n") as f:
         for line in header:
             f.write(line + "\n")
         for off, old, new in rows:
