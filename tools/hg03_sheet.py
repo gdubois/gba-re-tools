@@ -50,6 +50,9 @@ def main():
         cells.append((o, t, w, h, render(rom, o, w, h, True, stride),
                       render(rom, o, w, h, False, stride)))
     cells.sort(key=lambda c: c[2] * c[3])
+    if not cells:
+        print("0 containers matched; no sheet written", file=sys.stderr)
+        sys.exit(1)
     cols = 8
     cw = max([max(c[2] * 2 + 4, 40) for c in cells] or [40])
     ch = max(max(c[4].height, c[5].height) for c in cells) + 16 if cells else 16

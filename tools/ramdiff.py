@@ -9,7 +9,7 @@ more region pairs to see the same run in other regions. A string buffer shows up
 short run of small values (glyph codes) that changes exactly when the on-screen word
 changes. --gran scans equal blocks in gran steps; --min-bytes drops shorter runs; --max
 caps printed rows (the total count is still reported). Used after ramgrab.py to find the
-cell behind a value that changed on screen. untested.
+cell behind a value that changed on screen. Pinned: tools/tests/test_ramdiff.py.
 """
 import argparse
 
@@ -21,10 +21,13 @@ def runs(a, b, gran):
     while i < n:
         if a[i:i + gran] != b[i:i + gran]:
             j = i
-            while j < n and a[j] != b[j]:
-                j += 1
-            out.append((i, a[i:j], b[i:j]))
-            i = j
+            while j < n and a[j] == b[j]:
+                j += 1            # the block can differ from a change starting mid-block
+            k = j
+            while k < n and a[k] != b[k]:
+                k += 1
+            out.append((j, a[j:k], b[j:k]))
+            i = k
         else:
             i += gran
     return out

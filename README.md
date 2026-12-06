@@ -27,42 +27,42 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | tool | job | consumers today | pinned by |
 |---|---|---|---|
 | `atlas_codec` | chunky 4bpp codec for message-box atlases | 9 hikaru2 + 4 hikaru tools (`gfx_hg04plate gfx_hg05plate gfx_atlas_text hgmap hgbank …`) | `tests/test_atlas_codec.py` in **both** repos (round-trip on shipped tiles + emulator shots); hikaru `test_gfx_link.py` |
-| `atlasgrid` | exact 8x8 cell origins from atlasmap sweep boxes | feeds `gfx_labelbands --tiles-map` (manual chain, both repos) | no test |
+| `atlasgrid` | exact 8x8 cell origins from atlasmap sweep boxes | feeds `gfx_labelbands --tiles-map` (manual chain, both repos) | here `tools/tests/test_atlasgrid.py` |
 | `atlas_clone` | clone cost of one HG04/05 record: size, absolute-pointer sites, fitting caves | plan step before a gfx build stage (both repos) | here `tools/tests/test_atlas_clone.py` |
 | `atlasmap` | boot-probe tile->screen mapping of a 32B window (7 probes per 122 windows, mGBA seam, seconds) | both repos' `tools/atlasmap.py` (shims since pass 73) | `tests/test_bootprobes.py` here (credit math); boot half live-proofed on hikaru's options band |
 | `atlashalf` | half-translated art detector: compares the JP and patched cart container by container (MIXED/SIZE/ONLY); MIXED names the blocks that never changed, `glyphish` flags glyph-sized ink among them, `--sheets DIR` renders those blocks for eyes | hikaru2's drawn-glyph hunt (pass 78) | here `tools/tests/test_atlashalf.py` (rows, block sizes, glyphish, CLI) |
-| `band` | read the name-entry marquee from mgba_snap snapshots | ad hoc (name-entry passes) | no test |
+| `band` | read the name-entry marquee from mgba_snap snapshots | ad hoc (name-entry passes) | here `tools/tests/test_band.py` |
 | `blobs` | which HG03 palette banks a screen loaded | hikaru2 AGENTS probe line (`blobs.py p.bin ROM`) | here `tools/tests/test_hg03.py` (its `scan` filters asserted) |
-| `blockcopy` | copy ROM ranges into a scratch copy (mutation proof) | ad hoc probes | no test |
-| `boardcells` | grid / cursor / stone cells in match shots | hikaru match-path passes | no test |
-| `box` | ASCII map of a screen box + JP/EN frame diff | manual frame checks (pass logs) | no test |
+| `blockcopy` | copy ROM ranges into a scratch copy (mutation proof) | ad hoc probes | here `tools/tests/test_blockcopy.py` |
+| `boardcells` | grid / cursor / stone cells in match shots | hikaru match-path passes | here `tools/tests/test_boardcells.py` |
+| `box` | ASCII map of a screen box + JP/EN frame diff | manual frame checks (pass logs) | here `tools/tests/test_box.py` |
 | `bps` | BPS make/apply/snes-checksum, no deps | hikaru `build.py` + both `audit.py`; hikaru2 release command (AGENTS) | here `tools/tests/test_bps.py`; `tests/test_text_patch.py` both repos; `bps.py --selftest` |
-| `clean` | free disk in a published project | skill's release-day tool; neither harness calls it | no test |
+| `clean` | free disk in a published project | skill's release-day tool; neither harness calls it | here `tools/tests/test_clean.py` |
 | `coupling` | measure the repo tool layer's game-binding | AGENTS probe line; regenerates the consumer seam inventories (see below) | no test - this README's seam table is its pin |
-| `dotfind` | yellow ring-cursor centres in setup shots | hikaru setup-screen walks | no test |
+| `dotfind` | yellow ring-cursor centres in setup shots | hikaru setup-screen walks | here `tools/tests/test_dotfind.py` |
 | `dmawp` | single-step tracer for RAM writes watchpoints miss (DMA) | both repos call `tools/dmawp.py` (shim) | grammar pins here (`mgba_env` route/poke tests); tracer itself untested |
 | `enc` | SJIS NUL-pool codec; re-encode lands back on the exact bytes read (drift guard) | text extraction (both repos, pass pending) | here `tools/tests/test_enc.py` |
 | `freespace` | filler-byte caves / per-bank free bytes | both repos call `tools/freespace.py` (shim) | here `tools/tests/test_freespace.py` |
 | `gbagfx` | GBA tile/plane decode + LZ decompress CLI (`lz`, `4bpp`, `pal`) | both repos call `tools/gbagfx.py` (shim); `vramtilewatch` | here `tools/tests/test_gbagfx.py` (ported with the tool 2026-11-27) |
 | `gfx_font` | house caps tables (5x7 down to 3 px) | 11 hikaru + 7 hikaru2 label painters | here `tools/tests/test_gfx_font.py`; hikaru `test_gfx_panel.py`/`test_gfx_tabs.py`; hikaru2 `test_plate_core.py` |
-| `gfx_inklines` | ink rows/width/centre of dialog text | passes 61/63 centring (docs) | no test |
-| `gfxpatch` | stage applier (`offset old new` TSV, drift-fail) + `merge` (override-wins, old columns rebased on the base ROM) | every shipped `patches/gfx_*.tsv`; `plate_core.write_stage` emits the grammar; the pass-72 band merge | `tests/test_gfxpatch.py` both repos (incl. every shipped stage) + `tests/test_gfxpatch_merge.py` here |
-| `glyphhunt` | bright components + screen-tile boxes | recon era | no test |
-| `grid` | coordinate-grid overlay on a shot | label-box read-offs (docs) | no test |
+| `gfx_inklines` | ink rows/width/centre of dialog text | passes 61/63 centring (docs) | here `tools/tests/test_gfx_inklines.py` |
+| `gfxpatch` | stage applier (`offset old new` TSV, drift-fail) + `merge` (override-wins, old columns rebased on the base ROM) + `coalesce` (stacked rows merged into disjoint runs against the base) | every shipped `patches/gfx_*.tsv`; `plate_core.write_stage` emits the grammar; the pass-72 band merge; the pass-94 kifu stack | `tests/test_gfxpatch.py` both repos (incl. every shipped stage) + `tests/test_gfxpatch_merge.py` + `tests/test_gfxpatch_coalesce.py` here |
+| `glyphhunt` | bright components + screen-tile boxes | recon era | here `tools/tests/test_glyphhunt.py` |
+| `grid` | coordinate-grid overlay on a shot | label-box read-offs (docs) | here `tools/tests/test_grid.py` |
 | `hg03` | HG type-03 palette containers; its `scan()` is the package's one HG-header predicate | `hgmap.py`, `hg03_trace.py` in both repos; `blobs.py` + `hg03_sheet.py` here | here `tools/tests/test_hg03.py` (fabricated headers, every filter edge, one real-ROM smoke row) |
-| `hg03_sheet` | contact sheet of HG 4bpp containers | recon (pass 11 rank banner) | no test (render path); its header filter is `hg03.scan`'s, pinned there |
+| `hg03_sheet` | contact sheet of HG 4bpp containers | recon (pass 11 rank banner) | here `tools/tests/test_hg03_sheet.py` (render path + the zero-container exit); its header filter is `hg03.scan`'s, pinned there |
 | `hgscan` | HG container inventory + per-record PNG + montage; `--pal PALBIN` or `--pal-bank N\|auto` recolours 4bpp (banks are the ROM's own HG03 payloads; `auto` picks each record's most separated bank), montages carry burned-in record offsets | recon/graphics survey (both repos); hikaru2's 4bpp re-render adjudication | here `tools/tests/test_hgscan.py` |
 | `mgba_env` | the boot seam + the poke and route grammars | 11 hikaru + 15 hikaru2 repo tools (section below) | here `tools/tests/test_mgba_env.py` (13 tests) |
 | `objprobe` | OAM entry dump from a 1024-byte OAM BIN: entries in a y/x range + each base tile's OBJ VRAM address | hikaru2 pass-81 OAM read-offs | here `tools/tests/test_objprobe.py` (y/x masks, half-open filter, `0x10000+(char&0x3FF)*32`) |
 | `plate_core` | plate-repaint core: typeset/ink/validation/stage (joined pass 42, game 2's pass-37 core; its shipped-address test stays with the game) | hikaru2 `gfx_hg04plate gfx_hg05plate gfx_nameblob` | hikaru2 `test_plate_core.py` + `test_gfx_nameblob.py` + `test_gfx_hg05plate.py` |
 | `probeboot` | one cold mGBA boot behind a route, as a PIL shot (the package probes' shared runner) | `atlasmap`/`zerowindow` here | boot half lives with its callers; math pinned in `test_bootprobes.py` |
-| `ramdiff` | diff two RAM dumps run-by-run | manual follow-up of `ramgrab.py` (both repos) | no test |
+| `ramdiff` | diff two RAM dumps run-by-run | manual follow-up of `ramgrab.py` (both repos) | here `tools/tests/test_ramdiff.py` |
 | `pillalign` | rule-16 geometry read off a screenshot: is the redrawn text centered in its pill, do the rows of a vertical menu share one indent (a box TSV names the rectangles and the ink colour) | both repos' pill/menu audits (the box tables live per repo) | here `tools/tests/test_pillalign.py` (off-center pill, drifting menu indent, wrong ink, CLI exit codes) |
 | `ptrrefs` | which u32 fields point at a ROM offset (THUMB bit optional) | every text/graphics move before it is made | here `tools/tests/test_ptrrefs.py` |
 | `ramwp` | mGBA write-watchpoint probe (real debugger + Python callbacks) | both repos call `tools/ramwp.py` (shim) | grammar pins here (`mgba_env` route/poke tests); the tracer itself untested |
 | `rawtile` | render a VRAM window + palette bank as a PNG (8x8 tiles, bpp 4/8, `--paloff` picks the OBJ bank) | hikaru2 pass-81 OBJ art read-offs | here `tools/tests/test_rawtile.py` (4bpp packing, bpp8 stride, palette decode, offset window) |
 | `romdiff` | write-range gate + write-log checker | no harness caller today (the skill's gate tool) | here `tools/tests/test_romdiff.py` (`--selftest` + the CLI exit codes) |
-| `routetl` | route file -> frame timeline | route frame read-offs (hikaru pass 38) | no test |
+| `routetl` | route file -> frame timeline | route frame read-offs (hikaru pass 38) | here `tools/tests/test_routetl.py` |
 | `screenprobe` | one-call screen attribution: raw / LZ / HG04 / HG05 blocks + HG03 palettes + runtime-only count | replaces the vramfind+lzmatch+vramsum+blobs chain on AGENTS' probe line | here `tools/tests/test_screenprobe.py` |
 | `shotpair` | JP/EN zoom-pair stacks for adjudicating a DIFF row | both repos' `qa_shots.py` (writes `<row>_pair.png` on any DIFF) | here `tools/tests/test_shotpair.py` |
 | `ss_disp` | DISPCNT / BG control+scroll / WIN registers read off a savestate warp (ROM + STATE as arguments) | both repos call this CLI directly (their copies died in hikaru pass 78 / hikaru2 pass 91) | here `tools/tests/test_ss_disp.py` (IO offset table, u16 decode, report form, `--help` boots nothing) |
@@ -73,14 +73,14 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `survview` | montage a kana sweep's survivor tiles (8x8 chunky-4bpp at 6x, colour 0 = background, ink ramp pinned so colour 15 is not white) so the eye can call chrome vs glyph body | both repos' kana hunts: `tools/kanahunt.py --only rom` writes `survivors.<stage>.hex`, this reads it | here `tools/tests/test_survview.py` (4bpp nibble order, ink ramp, sheet layout + CLI exit) |
 | `sweep2tsv` | mgba_sweep/sentinel log -> atlasmap TSV | `mgba_sweep`/`sentinel` pipes, feeds `gfx_labelbands` | `tests/test_sweep2tsv.py` both repos |
 | `tbl` | thingy-style table codec (control codes, hex escapes, byte-exact roundtrip) | both repos import it (shim) for text extraction | here `tools/tests/test_tbl.py` |
-| `tilefind` | VRAM tile runs back into the ROM | recon era | no test |
+| `tilefind` | VRAM tile runs back into the ROM | recon era | here `tools/tests/test_tilefind.py` |
 | `tileocr` | OCR a tile-drawn screen: VRAM tiles byte-identical to a font atlas, index and table char | gfx/font passes (both repos) | here `tools/tests/test_tileocr.py` |
 | `kana_ink` | find kana/kanji glyph bitmaps by 8x8 shape: ROM byte range or battery PNG; map (templates + SJIS codes) written by the game repo | hikaru2 `tools/kanahunt.py` (kana leftover hunt) | here `tools/tests/test_kana_ink.py` |
-| `vramsum` | vramfind rows -> ROM-range summary | hikaru2 AGENTS probe line | no test |
+| `vramsum` | vramfind rows -> ROM-range summary | hikaru2 AGENTS probe line | here `tools/tests/test_vramsum.py` |
 | `zerowindow` | does this ROM window paint the screen at all: clean vs window-zeroed boot, per-band pixel diff | first move of any art pass (both repos) | `tests/test_bootprobes.py` here (diff report; live-proofed on hikaru's options band) |
 
-Untested candidates for a future pass (flagged, not covered here): the `hg03_sheet` render path, the
-`sweep-chain coupling grammar`, and the tools above still marked "no test". Pass 45 closed `hg03`
+Untested candidates for a future pass (flagged, not covered here): the `sweep-chain coupling
+grammar`, and the `dmawp`/`ramwp` tracer bodies (their grammars are pinned, bodies untested). Pass 45 closed `hg03`
 (one `scan()` for all three HG scans; the filters were measured on both dumps so no consumer's
 found-set moved), `blobs` (its filter defaults asserted against `scan()`), and package-local pytest
 for `bps` and `romdiff`.

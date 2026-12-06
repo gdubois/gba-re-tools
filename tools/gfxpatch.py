@@ -4,6 +4,8 @@
   python3 tools/shared/tools/gfxpatch.py patch ROM TSV [OUT]     apply every row, fail on mismatch
   python3 tools/shared/tools/gfxpatch.py merge BASE STAGE OVERRIDE [--drop OFF,..] [--out TSV]
                                                           override wins, old columns rebased
+  python3 tools/shared/tools/gfxpatch.py coalesce BASE ROWS.tsv [OUT]
+                                                          fold row sets into one disjoint stage
 
 TSV rows (tab-separated, `#` comments, blank lines skipped):
 offset<TAB>old_hex<TAB>new_hex
@@ -13,6 +15,13 @@ offset<TAB>old_hex<TAB>new_hex
   new_hex the replacement bytes, same length as old_hex (length mismatch, or a row
           without exactly 3 columns: SystemExit with path:lineno)
 
+
+`coalesce(base, rows)` folds stage rows - already applied on top of base (plus other stages) -
+into ONE stage: the rows are applied in order (later wins on overlap), then maximal disjoint
+runs where the merged state differs from base are emitted as (off, old, new) with old always
+the BASE slice; a run that lands back on base cancels, and input old columns are ignored (they
+may carry scratch bytes). CLI `coalesce BASE ROWS.tsv [OUT]` reads ROWS.tsv with rows() and
+writes the same TSV grammar. Pinned: tools/tests/test_gfxpatch_coalesce.py here.
 OUT defaults to ROM (in place). Library form: rows(path) yields (off, old, new);
 patch(rom, tsv, out) applies. plate_core.write_stage emits this same grammar; the game
 repos' build.py applies its shipped patches/gfx_*.tsv + patches/code_*.tsv stages with
@@ -84,6 +93,37 @@ def merge(base_path, stage_path, override_path, drop=(), out_path=None):
     return merged
 
 
+def coalesce(base, rows):
+    """Fold (off, old, new) rows applied on top of base into one disjoint stage:
+    [(off, base[off:off+len], new)] over maximal runs where merged != base."""
+    state = bytearray(base)
+    for off, _old, new in rows:
+        state[off:off + len(new)] = new
+    out = []
+    i = 0
+    n = len(state)
+    while i < n:
+        if state[i] == base[i]:
+            i += 1
+            continue
+        j = i
+        while j < n and state[j] != base[j]:
+            j += 1
+        out.append((i, base[i:j], bytes(state[i:j])))
+        i = j
+    return out
+
+
+def coalesce_cli(base_path, rows_path, out_path=None):
+    merged = coalesce(open(base_path, "rb").read(), rows(rows_path))
+    text = "".join("%d\t%s\t%s\n" % (off, old.hex(), new.hex()) for off, old, new in merged)
+    if out_path:
+        open(out_path, "w", encoding="utf-8").write(text)
+    else:
+        sys.stdout.write(text)
+    return merged
+
+
 def main():
     if len(sys.argv) in (4, 5) and sys.argv[1] == "patch":
         patch(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) == 5 else None)
@@ -105,6 +145,8 @@ def main():
         if len(pos) != 3:
             raise SystemExit(USAGE)
         merge(pos[0], pos[1], pos[2], drop, out)
+    elif len(sys.argv) in (4, 5) and sys.argv[1] == "coalesce":
+        coalesce_cli(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) == 5 else None)
     else:
         raise SystemExit(USAGE)
 
