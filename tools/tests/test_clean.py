@@ -9,14 +9,20 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLEAN = os.path.join(HERE, "..", "clean.py")
 
+def _env():
+    """Env without GIT_*: a caller that isolates a repo (commit hooks, test runners) can leak
+    GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE; inherited here they redirect the fixture's and
+    clean.py's git calls at the caller's repo instead of the tmp repo."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
 
 def sh(*args, cwd=None):
-    return subprocess.run(args, capture_output=True, text=True, cwd=cwd)
+    return subprocess.run(args, capture_output=True, text=True, cwd=cwd, env=_env())
 
 
 def run_cli(repo, *extra):
     return subprocess.run([sys.executable, "-X", "utf8", CLEAN, str(repo), *extra],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, env=_env())
 
 
 def make_repo(tmp_path, published=True):
@@ -31,7 +37,8 @@ def make_repo(tmp_path, published=True):
     (repo / "work" / "states" / "slot.state").write_bytes(b"\x01" * 16)
     (repo / "tools" / "mesen" / "Mesen.exe").write_bytes(b"\x00" * 16)
     (repo / "rom" / "base.gba").write_bytes(b"\x02" * 16)
-    sh("git", "init", "-q", cwd=repo)
+    r = sh("git", "init", "-q", cwd=repo)
+    assert r.returncode == 0 and (repo / ".git").is_dir(), f"git init failed: {r.stderr}"
     sh("git", "add", "-A", cwd=repo)
     sh("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x", cwd=repo)
     if published:
