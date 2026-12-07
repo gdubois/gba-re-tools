@@ -10,6 +10,7 @@ x=15+16c, y=15+16r), so 13x13 / 19x19 shots work too. Stones are found by their 
 dark body (grid lines are 1px, stones ~12px discs); the cursor is the cyan 4-point star
 (b>200 g>150 r<140 - that screen's cursor hue). Needs PIL. untested.
 """
+import os
 import sys
 from PIL import Image
 
@@ -40,7 +41,7 @@ def cells(shots):
         W, H = im.size
         vx, hy, dark = grid(px, W, H)
         if len(vx) < 3 or len(hy) < 3:
-            print(f"{path.split('/')[-1]}: no board")
+            print(f"{os.path.basename(path)}: no board")
             continue
         n = min(len(vx), len(hy))
         found = {}
@@ -56,7 +57,7 @@ def cells(shots):
                     ci = min(range(n), key=lambda i: abs(vx[i] - x))
                     ri = min(range(n), key=lambda i: abs(hy[i] - y))
                     found.setdefault(kind, set()).add((ci, ri))
-        print(f"{path.split('/')[-1]}: grid {n}x{n} x0={vx[0]:.0f} p={vx[1]-vx[0]:.0f} | "
+        print(f"{os.path.basename(path)}: grid {n}x{n} x0={vx[0]:.0f} p={vx[1]-vx[0]:.0f} | "
               + " ".join(f"{k}{sorted(v)}" for k, v in sorted(found.items())))
 
 

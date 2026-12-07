@@ -12,6 +12,7 @@ caps printed rows (the total count is still reported). Used after ramgrab.py to 
 cell behind a value that changed on screen. Pinned: tools/tests/test_ramdiff.py.
 """
 import argparse
+import os
 
 
 def runs(a, b, gran):
@@ -45,7 +46,7 @@ def main():
         da, db = open(A, "rb").read(), open(B, "rb").read()
         rs = [r for r in runs(da, db, a.gran) if len(r[1]) >= a.min_bytes]
         print("%s vs %s: %d differing runs%s"
-              % (A.split("/")[-1], B.split("/")[-1], len(rs),
+              % (os.path.basename(A), os.path.basename(B), len(rs),
                  "" if len(rs) <= a.max else " (showing %d)" % a.max))
         for off, x, y in rs[:a.max]:
             print("  0x%06X  %s  ->  %s" % (off, x.hex(), y.hex()))

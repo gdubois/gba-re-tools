@@ -10,6 +10,7 @@ yellow-family too but ~54x66, so only 6-16 px blobs count (bright yellow hit tes
 r>200 g>170 b<120). Needs PIL. untested.
 """
 from __future__ import annotations
+import os
 import sys
 from collections import deque
 from PIL import Image
@@ -52,7 +53,7 @@ def main() -> int:
     for path in sys.argv[1:]:
         balls = yellow_balls(Image.open(path).convert("RGB"))
         pos = " ".join(f"({x:.0f},{y:.0f})" for x, y in sorted(balls, key=lambda t: t[1]))
-        print(f"{path.split('/')[-1]}: {pos or 'no ball'}")
+        print(f"{os.path.basename(path)}: {pos or 'no ball'}")
     return 0
 
 
