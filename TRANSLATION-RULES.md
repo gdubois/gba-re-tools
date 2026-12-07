@@ -2,8 +2,10 @@
 
 **Final 2026-11-27** (user): the 14-rule set below is adopted as binding (hikaru
 `docs/decisions.md` 32/33/34, hikaru2 20/21/22), in full for **both** Hikaru games, shipped
-strings included - rule **15** (Latin-only user entry) was added the same day by the user, and
-rule **16** (vertical-menu alignment) on 2026-11-28.
+strings included - rule **15** (Latin-only user entry) was added the same day by the user,
+rules **16** (vertical-menu alignment) and **17** (meaningful abbreviations) on 2026-11-28,
+and rules **18** (the player is "you", never their name) and **19** (third parties by given
+name) on 2026-12-07.
 The review rulings (myth-entity romanisation, per-surface menu case,
 typography, rules 12-14 incl. never-censor) are inlined where they arose; further
 changes go through a new decision row in the game repos.
@@ -188,8 +190,24 @@ meaningful as possible**:
 - The chosen abbreviation goes in the dictionary row like any other rendering (rule 3), so every
   surface uses the same one.
 
+## 18. Never use the player's name for "you"/"your" (ruled 2026-12-07, user)
+
+Never use the name the player typed - with or without an honorific - to say "you" or "your".
+Japanese leans on the listener's name where English takes a pronoun, and carrying that over
+literally reads as stilted, or as the game talking about the player in the third person. The
+translation must be English with the correct tone, not literal Japanese: give the player the
+pronoun English uses, in the register that character's voice sets (rule 12).
+
+## 19. Third parties are named by given name, not family name (ruled 2026-12-07, user)
+
+When a character refers to a third party, use that character's **given (first) name** - with
+the honorific the source carries, if any - never the family name. Japanese slides between the
+two; the settled English convention for this series is the given name, and a family-name form
+reads as stilted or as if it were a different person. The honorific attaches to the given name
+(rules 2 and 7): a classmate's 進藤くん renders as `Hikaru-kun`, never `Shindou-kun`.
+
 ## Priority when rules collide
-official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-17) >
+official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-19) >
 style defaults. The engine stays the first answer to "it does not fit" for **meaning** - a box
 that only holds an abbreviation rung may deserve widening instead; rung choice is recorded (1) so
 the engine can undo it.
