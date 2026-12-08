@@ -206,8 +206,26 @@ two; the settled English convention for this series is the given name, and a fam
 reads as stilted or as if it were a different person. The honorific attaches to the given name
 (rules 2 and 7): a classmate's 進藤くん renders as `Hikaru-kun`, never `Shindou-kun`.
 
+## 20. People-referencing demonstratives never render as "this person" (ruled 2026-12-08, user)
+
+Japanese demonstratives that refer to a person (この人, あの人, こちら, そちら, この方…) must never
+surface as "this person" / "that person" / "this guy": English resolves the referent directly.
+
+- The listener → **you / your** (rules 18 and 21).
+- A named third person → that character's **given name** with the source's honorific (rule 19),
+  or the pronoun the dictionary row gives (13).
+- Only when the referent is genuinely unknown on screen may a noun stand in, and then the noun the
+  context supports ("the transfer student"), never the bare demonstrative plus person.
+
+## 21. Second person beats names in address (ruled 2026-12-08, user)
+
+When a character talks to the player or to another character, the listener is **you**, even when
+the line also names them or the thing compared to is them: "just like you", not "just like Hikaru".
+A name appears only where the named person is not the addressee - topic, a third party's vocative,
+or a name the engine itself needs. Dialogue addressed to the player counts the same as NPC-to-NPC.
+
 ## Priority when rules collide
-official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-19) >
+official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-21) >
 style defaults. The engine stays the first answer to "it does not fit" for **meaning** - a box
 that only holds an abbreviation rung may deserve widening instead; rung choice is recorded (1) so
 the engine can undo it.
