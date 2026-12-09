@@ -5,7 +5,10 @@
 strings included - rule **15** (Latin-only user entry) was added the same day by the user,
 rules **16** (vertical-menu alignment) and **17** (meaningful abbreviations) on 2026-11-28,
 and rules **18** (the player is "you", never their name) and **19** (third parties by given
-name) on 2026-12-07.
+name) on 2026-12-07; then rules **20-21** (person reference - demonstratives and second person) with
+rule **7** inverted to drop honorifics on 2026-12-08, and rule **22** (Go player-colors are proper
+nouns - capitalize Black/White; the `B`/`W` short form only where a field cannot hold the word) on
+2026-12-09.
 The review rulings (myth-entity romanisation, per-surface menu case,
 typography, rules 12-14 incl. never-censor) are inlined where they arose; further
 changes go through a new decision row in the game repos.
@@ -222,8 +225,18 @@ the line also names them or the thing compared to is them: "just like you", not 
 A name appears only where the named person is not the addressee - topic, a third party's vocative,
 or a name the engine itself needs. Dialogue addressed to the player counts the same as NPC-to-NPC.
 
+## 22. Go colors: the player colors are proper nouns (ruled 2026-12-09, user)
+
+When **Black** or **White** denotes a player/side - the Go color acting as an agent ('Black plays,'
+'White takes,' 'the White stones,' 'it is White's turn') - it is a proper noun and is **capitalized**.
+Lowercase is for the color as an ordinary adjective only, never for the player. A standalone `W` is
+never a board point, so it always denotes White and is expanded to `White` unless the field cannot
+hold it. Where a field is genuinely too narrow for the full word, the short form `B`/`W` is the
+sanctioned fallback (rule 1's ladder) - move notation (`B1`, `W2`), point labels, tight counters -
+and is recorded in the style guide / dictionary so a wider box can undo it.
+
 ## Priority when rules collide
-official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-21) >
+official release (5) > dictionary row (3) > domain vocabulary (6) > this file (1, 2, 4, 7, 8-22) >
 style defaults. The engine stays the first answer to "it does not fit" for **meaning** - a box
 that only holds an abbreviation rung may deserve widening instead; rung choice is recorded (1) so
 the engine can undo it.
