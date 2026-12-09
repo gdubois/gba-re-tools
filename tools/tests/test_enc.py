@@ -34,6 +34,6 @@ def test_fit_guard_rejects_wider_text():
 
 def test_linebreak_control_byte_roundtrips():
     s = Sjis()
-    b = "あ".encode("shift_jis") + b"\x81\xab"  # 0x81AB = the line break (text.md)
+    b = "あ".encode("cp932") + b"\x81\xab"  # 0x81AB = the line break (text.md)
     text, _ = s.decode(b + b"\x00", 0)
     assert s.encode(text) == b  # it rides through as a char and re-encodes byte-exact
