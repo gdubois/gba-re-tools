@@ -46,8 +46,7 @@ fallback, not a flagged last resort.)
 Western order everywhere: **given name then family name** (`Hikaru Shindou`, not `Shindou Hikaru`).
 This supersedes the Japanese-order rulings of game 1's v0.3 for everything translated from here on;
 strings already shipped under the old order are corrected on the next pass that touches them.
-Honorific-attached forms follow the same order: `Hikaru-san`, never `Shindou-san` for the same
-character unless the source deliberately uses the family name.
+Honorifics are dropped entirely (rule 7), so the name form is the bare name this section selects.
 
 ## 3. One dictionary per game — `DICTIONARY.md`
 
@@ -92,9 +91,9 @@ target audience does not know gets a plain-English rendering instead (ruling 15 
 
 ## 7. Honorifics
 
-Keep the Japanese honorifics where the source uses them (`-san`, `-kun`, `-sensei`, `-sama`,
-`-chan`). They carry relationship information English has no cheap equivalent for. Order:
-attached to the name form section 2 selects (`Hikaru-kun`).
+Drop the Japanese honorifics (`-san`, `-kun`, `-sensei`, `-sama`, `-chan`) even where the source
+carries them (user ruling 2026-12-08, decisions.md 3): English names the person bare, attached to
+the name form section 2 selects. `tools/drophon.py` swept the shipped strings of the Hikaru repo.
 
 ## 8. Typos
 
@@ -192,7 +191,7 @@ meaningful as possible**:
 
 ## 18. Never use the player's name for "you"/"your" (ruled 2026-12-07, user)
 
-Never use the name the player typed - with or without an honorific - to say "you" or "your".
+Never use the name the player typed to say "you" or "your".
 Japanese leans on the listener's name where English takes a pronoun, and carrying that over
 literally reads as stilted, or as the game talking about the player in the third person. The
 translation must be English with the correct tone, not literal Japanese: give the player the
@@ -200,11 +199,10 @@ pronoun English uses, in the register that character's voice sets (rule 12).
 
 ## 19. Third parties are named by given name, not family name (ruled 2026-12-07, user)
 
-When a character refers to a third party, use that character's **given (first) name** - with
-the honorific the source carries, if any - never the family name. Japanese slides between the
-two; the settled English convention for this series is the given name, and a family-name form
-reads as stilted or as if it were a different person. The honorific attaches to the given name
-(rules 2 and 7): a classmate's 進藤くん renders as `Hikaru-kun`, never `Shindou-kun`.
+When a character refers to a third party, use that character's **given (first) name** - bare, no
+honorific (rule 7) - never the family name. Japanese slides between the two; the settled English
+convention for this series is the given name, and a family-name form reads as stilted or as if it
+were a different person: a classmate's 進藤くん renders as `Hikaru`, never `Shindou` or `Hikaru-kun`.
 
 ## 20. People-referencing demonstratives never render as "this person" (ruled 2026-12-08, user)
 
@@ -212,7 +210,7 @@ Japanese demonstratives that refer to a person (この人, あの人, こちら,
 surface as "this person" / "that person" / "this guy": English resolves the referent directly.
 
 - The listener → **you / your** (rules 18 and 21).
-- A named third person → that character's **given name** with the source's honorific (rule 19),
+- A named third person → that character's **given name**, bare (rules 7 and 19),
   or the pronoun the dictionary row gives (13).
 - Only when the referent is genuinely unknown on screen may a noun stand in, and then the noun the
   context supports ("the transfer student"), never the bare demonstrative plus person.
