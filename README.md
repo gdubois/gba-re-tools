@@ -17,7 +17,7 @@ repo; every way of finding one belongs here.**
 Translation copy rules live in [`TRANSLATION-RULES.md`](TRANSLATION-RULES.md) at this package's root -
 binding in both game repos; the per-game dictionary stays with each game.
 
-## The tools (41, measured 2026-11-29)
+## The tools (45, measured 2026-12-10)
 
 Every module's docstring is its interface: exact call/CLI form, input grammars, output shape, error
 modes, and its pin. "no test" below means no test crosses that interface today - the docstring says
@@ -46,6 +46,8 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `gbagfx` | GBA tile/plane decode + LZ decompress CLI (`lz`, `4bpp`, `pal`) | both repos call `tools/gbagfx.py` (shim); `vramtilewatch` | here `tools/tests/test_gbagfx.py` (ported with the tool 2026-11-27) |
 | `gfx_font` | house caps tables (5x7 down to 3 px) | 11 hikaru + 7 hikaru2 label painters | here `tools/tests/test_gfx_font.py`; hikaru `test_gfx_panel.py`/`test_gfx_tabs.py`; hikaru2 `test_plate_core.py` |
 | `gfx_inklines` | ink rows/width/centre of dialog text | passes 61/63 centring (docs) | here `tools/tests/test_gfx_inklines.py` |
+| `gfx_strippng` | render one baked-strip record's canvas to a PNG; the painter module comes from a required `--painter` | hikaru's bubble/bar canvas QA; hikaru calls `tools/gfx_strippng.py` (shim, supplies the painter search path and default) | no test - CLI over a painter's RECORDS; the 4bpp decode is the painters' |
+| `gfx_unstage` | undo one shipped gfx stage (write `old` back over `new`) so a painter can regenerate its rows from the pre-stage image | both repos' painter chains (hikaru `gfx_link.py`/`gfx_plate.py` doc commands; hikaru calls the shim) | here `tools/tests/test_gfx_unstage.py` (exact undo, idempotence, refusal of a foreign ROM); moved from hikaru with the tool 2026-12-10 |
 | `gfxpatch` | stage applier (`offset old new` TSV, drift-fail) + `merge` (override-wins, old columns rebased on the base ROM) + `coalesce` (stacked rows merged into disjoint runs against the base) | every shipped `patches/gfx_*.tsv`; `plate_core.write_stage` emits the grammar; the pass-72 band merge; the pass-94 kifu stack | `tests/test_gfxpatch.py` both repos (incl. every shipped stage) + `tests/test_gfxpatch_merge.py` + `tests/test_gfxpatch_coalesce.py` here |
 | `glyphhunt` | bright components + screen-tile boxes | recon era | here `tools/tests/test_glyphhunt.py` |
 | `grid` | coordinate-grid overlay on a shot | label-box read-offs (docs) | here `tools/tests/test_grid.py` |
@@ -70,11 +72,13 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `ss_png2raw` | mGBA >= 0.11 PNG state -> raw v7 | `ss_warp` here (unwraps in memory); the package `ss_obj` above | here `tools/tests/test_ss_png2raw.py` |
 | `ss_save` | save a raw state at one frame of a route and prove it reloads (QA warps into a mid-game screen) | both repos call this CLI (their copy was `tools/mgba_state.py`, deleted in pass 78/91) | here `tools/tests/test_ss_save.py` (the reload verdict + exit code); boot half needs the vendored mGBA |
 | `ss_warp` | the savestate runner under them: boot ROM, warp a state (PNG unwrapped in memory), run N frames, return image + whole regions + the live core | `ss_disp`/`ss_obj`/`ss_save` here | here `tools/tests/test_ss_warp.py` (unwrap, whole-region reads - the bug in "Known bugs" below - state save); boot half lives with its callers |
+| `sspal` | read an mGBA `.ss0` savestate without an emulator: the 1KB palette RAM at blob offset 0x0800 plus the embedded screenshot | hikaru pass-124 classroom-residual read-off (user's story-locked states); hikaru calls the shim | here `tools/tests/test_sspal.py` (chunk walk, zlib inflate, per-bank u16 offsets, missing-chunk exit) |
 | `survview` | montage a kana sweep's survivor tiles (8x8 chunky-4bpp at 6x, colour 0 = background, ink ramp pinned so colour 15 is not white) so the eye can call chrome vs glyph body | both repos' kana hunts: `tools/kanahunt.py --only rom` writes `survivors.<stage>.hex`, this reads it | here `tools/tests/test_survview.py` (4bpp nibble order, ink ramp, sheet layout + CLI exit) |
 | `sweep2tsv` | mgba_sweep/sentinel log -> atlasmap TSV | `mgba_sweep`/`sentinel` pipes, feeds `gfx_labelbands` | `tests/test_sweep2tsv.py` both repos |
 | `tbl` | thingy-style table codec (control codes, hex escapes, byte-exact roundtrip) | both repos import it (shim) for text extraction | here `tools/tests/test_tbl.py` |
 | `tilefind` | VRAM tile runs back into the ROM | recon era | here `tools/tests/test_tilefind.py` |
 | `tileocr` | OCR a tile-drawn screen: VRAM tiles byte-identical to a font atlas, index and table char | gfx/font passes (both repos) | here `tools/tests/test_tileocr.py` |
+| `tsvverify` | byte-exact stage check: every row's `old_hex` against `--base` (or env `TSVVERIFY_BASE`), `new_hex` against `--rom` | both repos' stage proofs (hikaru passes 124/125; hikaru calls the shim, which pins its base) | here `tools/tests/test_tsvverify.py` (both directions, loud mismatch, env hook) |
 | `kana_ink` | find kana/kanji glyph bitmaps by 8x8 shape: ROM byte range or battery PNG; map (templates + SJIS codes) written by the game repo | hikaru2 `tools/kanahunt.py` (kana leftover hunt) | here `tools/tests/test_kana_ink.py` |
 | `vramsum` | vramfind rows -> ROM-range summary | hikaru2 AGENTS probe line | here `tools/tests/test_vramsum.py` |
 | `zerowindow` | does this ROM window paint the screen at all: clean vs window-zeroed boot, per-band pixel diff | first move of any art pass (both repos) | `tests/test_bootprobes.py` here (diff report; live-proofed on hikaru's options band) |
