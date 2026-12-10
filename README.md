@@ -17,7 +17,7 @@ repo; every way of finding one belongs here.**
 Translation copy rules live in [`TRANSLATION-RULES.md`](TRANSLATION-RULES.md) at this package's root -
 binding in both game repos; the per-game dictionary stays with each game.
 
-## The tools (45, measured 2026-12-10)
+## The tools (58, measured 2026-12-10)
 
 Every module's docstring is its interface: exact call/CLI form, input grammars, output shape, error
 modes, and its pin. "no test" below means no test crosses that interface today - the docstring says
@@ -44,6 +44,7 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `enc` | SJIS NUL-pool codec; re-encode lands back on the exact bytes read (drift guard) | text extraction (both repos, pass pending) | here `tools/tests/test_enc.py` |
 | `freespace` | filler-byte caves / per-bank free bytes | both repos call `tools/freespace.py` (shim) | here `tools/tests/test_freespace.py` |
 | `gbagfx` | GBA tile/plane decode + LZ decompress CLI (`lz`, `4bpp`, `pal`) | both repos call `tools/gbagfx.py` (shim); `vramtilewatch` | here `tools/tests/test_gbagfx.py` (ported with the tool 2026-11-27) |
+| `gfx_canvas` | font/text/line authoring over one indexed-palette buffer: Bresenham `line`, `place_text` and `font_sheet` - a repaint previewed and ink-counted as an image before any ROM byte moves; place_text repeats each row `scale` times so scale grows a glyph in BOTH axes (plate_core.grid widens horizontally only) | hikaru's `gfx_preview.py` repaint previews; nothing here opens a ROM | here `tools/tests/test_gfx_canvas.py` |
 | `gfx_font` | house caps tables (5x7 down to 3 px) | 11 hikaru + 7 hikaru2 label painters | here `tools/tests/test_gfx_font.py`; hikaru `test_gfx_panel.py`/`test_gfx_tabs.py`; hikaru2 `test_plate_core.py` |
 | `gfx_inklines` | ink rows/width/centre of dialog text | passes 61/63 centring (docs) | here `tools/tests/test_gfx_inklines.py` |
 | `gfx_strippng` | render one baked-strip record's canvas to a PNG; the painter module comes from a required `--painter` | hikaru's bubble/bar canvas QA; hikaru calls `tools/gfx_strippng.py` (shim, supplies the painter search path and default) | no test - CLI over a painter's RECORDS; the 4bpp decode is the painters' |
@@ -60,6 +61,7 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `probeboot` | one cold mGBA boot behind a route, as a PIL shot (the package probes' shared runner) | `atlasmap`/`zerowindow` here | boot half lives with its callers; math pinned in `test_bootprobes.py` |
 | `ramdiff` | diff two RAM dumps run-by-run | manual follow-up of `ramgrab.py` (both repos) | here `tools/tests/test_ramdiff.py` |
 | `pillalign` | rule-16 geometry read off a screenshot: is the redrawn text centered in its pill, do the rows of a vertical menu share one indent (a box TSV names the rectangles and the ink colour) | both repos' pill/menu audits (the box tables live per repo) | here `tools/tests/test_pillalign.py` (off-center pill, drifting menu indent, wrong ink, CLI exit codes) |
+| `pillcapsules` | rule-16 capsule interiors: the lettering canvas can be narrower than the engine capsule behind it (and shifts with ATTR_DX), so a pill row's x/w are re-measured off the shot's modal face colour - the capsule is engine chrome, identical JP and EN (a box TSV names the rectangles) | hikaru2 pill audits (pass 96/97); the box table lives in the repo | here `tools/tests/test_pillcapsules.py` (capsule wider than its canvas, letter ink not splitting the run, CLI row rewrite) |
 | `ptrrefs` | which u32 fields point at a ROM offset (THUMB bit optional) | every text/graphics move before it is made | here `tools/tests/test_ptrrefs.py` |
 | `ramwp` | mGBA write-watchpoint probe (real debugger + Python callbacks) | both repos call `tools/ramwp.py` (shim) | grammar pins here (`mgba_env` route/poke tests); the tracer itself untested |
 | `rawtile` | render a VRAM window + palette bank as a PNG (8x8 tiles, bpp 4/8, `--paloff` picks the OBJ bank) | hikaru2 pass-81 OBJ art read-offs | here `tools/tests/test_rawtile.py` (4bpp packing, bpp8 stride, palette decode, offset window) |
