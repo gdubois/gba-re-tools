@@ -103,3 +103,9 @@ HAND3 = {
 }
 FONT3 = {c: _short(_narrow(g, 3), 6) for c, g in GLYPHS.items()}
 FONT3.update(HAND3)
+
+
+def face_for(scale):
+    """(glyph table, pitch) for a stage row's font-scale field; unset or any
+    other value draws the 5 px GLYPHS set."""
+    return {3: (FONT3, 3), 4: (FONT4, 4)}.get(scale, (GLYPHS, 5))
