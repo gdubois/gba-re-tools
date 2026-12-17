@@ -88,9 +88,11 @@ item/spell/action names, place names. For the Hikaru games the official English 
 
 If the game's domain has an established English vocabulary, use it: Go terms (`atari`, `komi`,
 `dame`, `seki`, `ko`, `joseki`, `sente/gote` as the English Go literature uses them), chess terms,
-sports scoring conventions, etc. Dictionary rows for domain terms cite the authority; jargon the
-target audience does not know gets a plain-English rendering instead (ruling 15 in hikaru2:
-`SENI` rejected for `COLOR`) - the dictionary records which one and why.
+sports scoring conventions, etc. Dictionary rows for domain terms cite the authority; jargon the target audience does not know gets a plain-English rendering instead (ruling 15 in hikaru2:
+`SENI` rejected for `COLOR`) - the dictionary records which one and why. A term the source uses as
+a verb may be nominalised in English when the term itself is a noun in the target literature
+(`にぎる` -> "do the nigiri", ruled 2026-12-17): the term stays verbatim, the grammar adapts;
+the dictionary row records the nominalised form.
 
 ## 7. Honorifics
 
