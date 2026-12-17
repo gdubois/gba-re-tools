@@ -17,7 +17,7 @@ repo; every way of finding one belongs here.**
 Translation copy rules live in [`TRANSLATION-RULES.md`](TRANSLATION-RULES.md) at this package's root -
 binding in both game repos; the per-game dictionary stays with each game.
 
-## The tools (58, measured 2026-12-10)
+## The tools (59, measured 2026-12-17)
 
 Every module's docstring is its interface: exact call/CLI form, input grammars, output shape, error
 modes, and its pin. "no test" below means no test crosses that interface today - the docstring says
@@ -37,6 +37,7 @@ modes, and its pin. "no test" below means no test crosses that interface today -
 | `boardcells` | grid / cursor / stone cells in match shots | hikaru match-path passes | here `tools/tests/test_boardcells.py` |
 | `box` | ASCII map of a screen box + JP/EN frame diff | manual frame checks (pass logs) | here `tools/tests/test_box.py` |
 | `bps` | BPS make/apply/snes-checksum, no deps | hikaru `build.py` + both `audit.py`; hikaru2 release command (AGENTS) | here `tools/tests/test_bps.py`; `tests/test_text_patch.py` both repos; `bps.py --selftest` |
+| `cavemap` | cave map: free-space gaps from used spans, stage-write attribution, region overlap / reserved-cave / shared-chain-order validation | hikaru `tests/test_cave_map.py` gate (docs/re/caves.tsv over GFX_STAGES hook stages) | here `tools/tests/test_cavemap.py` |
 | `clean` | free disk in a published project | skill's release-day tool; neither harness calls it | here `tools/tests/test_clean.py` |
 | `coupling` | measure the repo tool layer's game-binding | AGENTS probe line; regenerates the consumer seam inventories (see below) | no test - this README's seam table is its pin |
 | `dotfind` | yellow ring-cursor centres in setup shots | hikaru setup-screen walks | here `tools/tests/test_dotfind.py` |
