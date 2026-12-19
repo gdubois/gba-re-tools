@@ -92,4 +92,26 @@ def plan_of(path):
     return out
 
 
+def check_arm_window(frm, frames, plan):
+    """Validate a route probe's --from/--frames arming window before it runs.
+
+    The contract every armed probe shares (ramwp, glyphsrc, blitwp): --frames is the
+    TOTAL run length, and the arm frame must satisfy frm < frames AND frm < the end
+    of the route plan. Both violations used to fail silently: the frame loop simply
+    ended before the arm frame, the watchpoint never armed, and the tool printed
+    "0 hits" that read as quiet RAM instead of a dead harness (the pass-184 addendum
+    voided every such reading). Fail loudly here instead."""
+    if frm < 0:
+        raise SystemExit("--from %d is negative: the arm frame must be >= 0" % frm)
+    if frm >= frames:
+        raise SystemExit("--from %d >= --frames %d: --frames is the TOTAL run length, so "
+                         "the run ends at frame %d before the arm frame and the watchpoint "
+                         "would never arm - a 0-hit run from here on is a dead harness, "
+                         "not quiet RAM" % (frm, frames, frames))
+    total = sum(span for span, _ in plan)
+    if frm >= total:
+        raise SystemExit("--from %d is at or beyond the end of the route plan (the plan "
+                         "ends at frame %d): the watchpoint would never arm" % (frm, total))
+
+
 ensure_env()  # the compat seam: both repos' `import mgba_env` preambles are this line's job

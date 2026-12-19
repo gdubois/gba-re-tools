@@ -109,3 +109,31 @@ def test_route_consumers_share_the_grammar(monkeypatch):
         except Exception as e:  # bindings need the vendored build; skip when absent
             pytest.skip(f"{mod}: {e}")
         assert m.KEYS is mgba_env.KEYS and m.plan_of is mgba_env.plan_of
+
+
+def test_check_arm_window_accepts_a_window_inside_the_plan():
+    mgba_env.check_arm_window(50, 1500, [(100, "a"), (200, "-")])  # returns None
+
+
+def test_check_arm_window_rejects_an_arm_frame_at_or_past_the_run_end():
+    # the pass-184 trap: --frames is the TOTAL run length, so --from >= --frames
+    # ends the frame loop before the arm frame. The probe must fail loudly instead
+    # of printing "0 hits" that reads as quiet RAM.
+    with pytest.raises(SystemExit) as e:
+        mgba_env.check_arm_window(1200, 1200, [(1388, "-")])
+    assert "never arm" in str(e.value)
+    with pytest.raises(SystemExit) as e:
+        mgba_env.check_arm_window(1500, 100, [(1388, "-")])
+    assert "never arm" in str(e.value)
+
+
+def test_check_arm_window_rejects_an_arm_frame_at_or_past_the_plan_end():
+    with pytest.raises(SystemExit) as e:
+        mgba_env.check_arm_window(2000, 3000, [(1388, "-")])
+    assert "never arm" in str(e.value)
+
+
+def test_check_arm_window_rejects_a_negative_arm_frame():
+    with pytest.raises(SystemExit) as e:
+        mgba_env.check_arm_window(-1, 1500, [(1388, "-")])
+    assert "negative" in str(e.value)

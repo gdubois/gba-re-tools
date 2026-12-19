@@ -18,7 +18,7 @@ import collections
 import os
 import sys
 
-from mgba_env import ensure_env, parse_pokes, KEYS, plan_of  # noqa: E402  (boot seam, poke + route grammars)
+from mgba_env import check_arm_window, ensure_env, parse_pokes, KEYS, plan_of  # noqa: E402  (boot seam, poke + route grammars)
 ensure_env()  # sys.path + the LD_PRELOAD re-exec; must precede the bindings
 from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB  # noqa: E402
 from mgba import log as _log  # noqa: E402
@@ -38,7 +38,8 @@ def main():
     ap.add_argument("--route", required=True)
     ap.add_argument("--frames", type=int, required=True)
     ap.add_argument("--from", dest="frm", type=int, default=0,
-                    help="run this many frames before arming the watchpoint")
+                    help="run this many frames before arming the watchpoint "
+                         "(must be < --frames, the TOTAL run length, and inside the route plan)")
     ap.add_argument("--addr", type=lambda x: int(x, 0))
     ap.add_argument("--range", help="ARM:LEN[:STEP] - one watchpoint every STEP (0x200)")
     ap.add_argument("--type", default="write", choices=sorted(TYPES))
@@ -51,6 +52,7 @@ def main():
     ap.add_argument("--dump", action="append", default=[],
                     help="FRAME:ADDR:LEN - hex dump ADDR after that frame")
     a = ap.parse_args()
+    check_arm_window(a.frm, a.frames, plan_of(a.route))
 
     rom = open(a.rom, "rb").read()
     dis = Cs(CS_ARCH_ARM, CS_MODE_THUMB)
